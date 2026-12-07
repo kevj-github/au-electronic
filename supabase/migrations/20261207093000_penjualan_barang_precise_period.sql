@@ -25,12 +25,20 @@ set search_path = public
 set timezone = UTC
 as $function$
 declare
-  v_prev_from timestamptz := p_from - (p_to - p_from) - interval '1 microsecond';
+  v_prev_from timestamptz;
   v_pola text;
 begin
   if public.current_user_role() is distinct from 'owner' then
     raise exception 'Hanya pemilik.';
   end if;
+
+  -- A valid four-digit date range can project its comparison window before
+  -- PostgreSQL's earliest timestamp. Every representable earlier sale qualifies.
+  begin
+    v_prev_from := p_from - (p_to - p_from) - interval '1 microsecond';
+  exception when datetime_field_overflow then
+    v_prev_from := '-infinity'::timestamptz;
+  end;
 
   if nullif(btrim(p_cari), '') is not null then
     v_pola := '%' || replace(replace(replace(btrim(p_cari), '\', '\\'), '%', '\%'), '_', '\_') || '%';

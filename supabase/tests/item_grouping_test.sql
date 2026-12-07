@@ -521,6 +521,11 @@ begin
     assert r.qty = 2 and r.qty_sebelumnya = 2,
       format('penjualan: Jakarta whole-day boundaries, got %s/%s', r.qty, r.qty_sebelumnya);
 
+    select * into r from public.penjualan_barang(
+      '0001-01-01 00:00:00+07', '9999-12-31 23:59:59.999999+07', 'zz8 batas'
+    );
+    assert r.qty > 0 and r.qty_sebelumnya = 0, 'penjualan: full four-digit date range';
+
     -- literal % in the search
     select count(*), max(total_baris) into n, tb
       from public.penjualan_barang('2020-01-01', '2020-01-31', '50%');
