@@ -134,8 +134,8 @@ When a group is first created, `barang.nama` is set to **the most frequent origi
 - **Only positive past prices are copied** (`harga_satuan > 0` in the lookup). A one-off free item never turns into a free default. The trigger skips past it to the most recent paid price, and if the pair was never paid for, the line stays empty.
 - **Marker:** a new column `item_pesanan.harga_otomatis boolean not null default false`, set to `true` when the trigger fills a price.
   - It is owner-only, like the priced columns: revoke column SELECT from `anon`/`authenticated`, expose it through `item_pesanan_owner`, and add the assertion to `test:db`.
-  - It is cleared (`false`) when the owner edits that price (`updateItemHarga`), or taps the badge to confirm the price as is.
-  - The owner UI (`ItemsSection` price editor, desktop and mobile) shows a small "otomatis" badge while it is true. Invoices, PDFs and the Epson print never show it.
+  - It is cleared (`false`) only when the owner edits that price (`updateItemHarga`). The owner does **not** need to confirm a default price: the badge is a notice, not a task.
+  - The owner UI (`ItemsSection` price editor, desktop and mobile) shows a small, non-interactive "otomatis" badge while it is true. Invoices, PDFs and the Epson print never show it.
 - Logic:
   1. `k := kunci_barang(new.nama_barang)`.
   2. Read the order's `pelanggan_id`. If it is null (walk-in), stop. Only 9 of 902 orders have no linked customer, so there is no fallback to the typed `nama_pelanggan`.
@@ -174,7 +174,7 @@ When a group is first created, `barang.nama` is set to **the most frequent origi
 5. v1 has no in-form price preview when the owner creates an order. Defaults appear after saving.
 6. The items page shows quantities, not revenue. This keeps it off the masked-column path; revenue can be added later through an owner-gated function registered in `security_posture()`.
 7. Lines from cancelled orders are excluded from both stats and the default price.
-8. The "otomatis" badge clears when the owner edits the price, or taps the badge to confirm. It is separate from the existing `dicek_oleh_owner` checklist, which means something else.
+8. The "otomatis" badge is informational only (the owner's decision). It clears when the owner edits the price. It is separate from the existing `dicek_oleh_owner` checklist, which means something else.
 9. Removing a spelling from a group records "Tidak" against the rest of that group (§4).
 
 ## Left to the builder

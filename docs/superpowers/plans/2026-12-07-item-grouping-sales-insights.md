@@ -121,11 +121,11 @@
 - [ ] **Step 4: Run.** Expected: `ROLLBACK_OK`.
 - [ ] **Step 5: Commit** with `feat(db): default harga from customer's last paid price`.
 
-### Task 3: App wiring — send "no price", show and confirm the "otomatis" badge
+### Task 3: App wiring — send "no price", show the "otomatis" badge
 
 **Files:**
 - Modify:
-  - `src/app/(app)/pesanan/actions.ts` (`CreatePesananInput`, `addItemToPesanan`, `updateItemHarga`, new `konfirmasiHargaOtomatis`)
+  - `src/app/(app)/pesanan/actions.ts` (`CreatePesananInput`, `addItemToPesanan`, `updateItemHarga`)
   - `src/components/pesanan/OrderForm.tsx`
   - `src/lib/types.ts`
   - `src/lib/pesanan-select.ts` (`PRICED_COLUMNS`, `DETAIL_ITEM_COLUMNS.owner`)
@@ -142,22 +142,19 @@
   - `CreatePesananInput.items[].harga_satuan: number | null`.
   - `ItemPesananOwner.harga_otomatis: boolean`.
   - `PRICED_COLUMNS = ['harga_satuan','subtotal','jumlah','harga_otomatis']`.
-  - `export async function konfirmasiHargaOtomatis(itemId: string): Promise<{ error?: string }>`.
 
 - [ ] **Step 1: Write the failing tests.**
   - `createPesanan` passes `harga_satuan: null` for a line whose input was `null`.
   - `addItemToPesanan` sends an insert payload whose `harga_satuan` is `null`.
   - `updateItemHarga(id, 5000)` updates `{ harga_satuan: 5000, harga_otomatis: false }`.
-  - `konfirmasiHargaOtomatis` calls `requireOwner` and updates `{ harga_otomatis: false }`. As a non-owner it returns an error and makes **no** update call.
   - `OrderForm` submits `harga_satuan: null` for an empty price field and `0` for a typed `"0"`.
-  - `ItemsSection` shows a button labelled `otomatis` (aria-label `Konfirmasi harga otomatis`) when `harga_otomatis` is true, in both layouts. Clicking it calls `konfirmasiHargaOtomatis`. No badge when false.
+  - `ItemsSection` shows a non-interactive badge with the text `otomatis` (`title="Harga diisi otomatis dari pesanan sebelumnya"`) when `harga_otomatis` is true, in both layouts. It is not a button. No badge when false.
   - Add a `@ts-expect-error` case: `itemsEmbed(false, 'id, harga_otomatis')`.
 - [ ] **Step 2:** Run `npm run test:run -- actions ItemsSection OrderForm pesanan-select`. Expect the new tests to fail.
 - [ ] **Step 3: Implement.**
   - OrderForm: `harga_satuan: i.harga_satuan === '' ? null : parseIntOrZero(i.harga_satuan)`.
   - `addItemToPesanan`: send `harga_satuan: null`. The column is NOT NULL with no default, so the generated Insert type requires a number. Cast as `null as unknown as number`, with a comment pointing at the trigger.
-  - `konfirmasiHargaOtomatis`: mirror `updateItemHarga`'s guards, including the `requireActivePesananByItem` lookup.
-  - The badge is a small `Badge`-styled `<button>` next to the price input.
+  - The badge is the existing `Badge` component (variant `secondary`), next to the price input.
 - [ ] **Step 4:** Run the same tests, then `npm run typecheck`. Expected: pass.
 - [ ] **Step 5: Mobile check.** Reason through or view `ItemRowMobile` at 375px: the badge must not push the price input off the card.
 - [ ] **Step 6: Commit** with `feat(pesanan): no-price input and otomatis price badge`.
@@ -287,7 +284,7 @@
 - [ ] **Step 1: Write `vercel.json`.** Add `functions.<route function>.experimentalTriggers: [{ "type": "schedule/v1beta" }]` and `schedules["usulan-kemiripan"] = { "schedule": "0 2 * * *", "timezone": "Asia/Jakarta", "function": "<build output path>" }`.
   - The output path for a Next.js App Router route is not known in advance. The owner confirms it by running `npx vercel build` and listing `.vercel/output/functions`.
   - **If a Next route cannot be a `function` target**, switch to the spec §5 fallback: a `path` target `/api/jobs/usulan-kemiripan` with a `CRON_SECRET` bearer check, plus a test that a request without the header gets 401. Tell the owner, who then also sets `CRON_SECRET`.
-- [ ] **Step 2: Write `docs/usulan-kemiripan-setup.md`** for the owner, in Indonesian:
+- [ ] **Step 2: Write `docs/usulan-kemiripan-setup.md`** for the owner, in English:
   - Add `ANTHROPIC_API_KEY` in Vercel → Settings → Environment Variables (Production, Sensitive).
   - Deploy.
   - Open Project → Schedules → `usulan-kemiripan` → Run Schedule for the first backlog run.
