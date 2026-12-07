@@ -103,13 +103,13 @@ begin
   insert into public.pelanggan(nama) values ('__t2_F') returning id into v_f;
   insert into public.pelanggan(nama) values ('__t2_G') returning id into v_g;
 
-  -- C: a finished order at 3500, and an open order to insert into.
+  -- C: a finished order at 3500, and an open order owned by the helper.
   insert into public.pesanan(kode_pesanan, pelanggan_id, status, dibuat_oleh, created_at)
     values ('__T2_H1', v_c, 'selesai', v_owner, now() - interval '10 days') returning id into v_h1;
   insert into public.item_pesanan(pesanan_id, nama_barang, qty, harga_satuan)
     values (v_h1, 'Kapasitor 1,5 uf ktk kbl', 1, 3500);
   insert into public.pesanan(kode_pesanan, pelanggan_id, status, dibuat_oleh)
-    values ('__T2_N', v_c, 'diproses', v_owner) returning id into v_n;
+    values ('__T2_N', v_c, 'diproses', v_helper) returning id into v_n;
 
   -- (a) owner, blank price -> filled from history
   set local role authenticated;
@@ -168,7 +168,7 @@ begin
 
   -- (f) customer with no history -> 0, not automatic
   insert into public.pesanan(kode_pesanan, pelanggan_id, status, dibuat_oleh)
-    values ('__T2_DN', v_d, 'diproses', v_owner) returning id into v_dn;
+    values ('__T2_DN', v_d, 'diproses', v_helper) returning id into v_dn;
   set local role authenticated;
   insert into public.item_pesanan(pesanan_id, nama_barang, qty, harga_satuan)
     values (v_dn, 'Kapasitor 1,5 uf ktk kbl', 1, null) returning id into v_item;
@@ -520,6 +520,84 @@ begin
       assert false, 'penjualan: helper call must raise';
     exception when raise_exception then
       assert sqlerrm = 'Hanya pemilik.', format('penjualan: helper error was %s', sqlerrm);
+    end;
+
+    reset role;
+  end;
+
+  ---------------------------------------------------------------------------
+  -- Task 9: detail_barang
+  ---------------------------------------------------------------------------
+  declare
+    t9_barang uuid;
+    t9_low uuid; t9_high uuid; t9_cancelled uuid;
+    t9_detail jsonb;
+  begin
+    perform set_config('request.jwt.claims',
+      json_build_object('sub', v_owner, 'role', 'authenticated')::text, true);
+    insert into public.barang(nama) values ('__t9 Barang') returning id into t9_barang;
+    insert into public.alias_barang(kunci, barang_id, dibuat_oleh) values
+      ('__t9 a', t9_barang, v_owner), ('__t9 b', t9_barang, v_owner),
+      ('__t9 tanpa penjualan', t9_barang, v_owner);
+
+    -- Sunday UTC falls on the following Monday in Jakarta.
+    insert into public.pesanan(kode_pesanan, nama_pelanggan, status, dibuat_oleh, created_at)
+      values ('__T9_L', '__t9 A', 'selesai', v_owner, '2020-01-05 19:00+00') returning id into t9_low;
+    insert into public.pesanan(kode_pesanan, nama_pelanggan, status, dibuat_oleh, created_at)
+      values ('__T9_H', '__t9 Z', 'selesai', v_owner, '2020-01-20 04:00+00') returning id into t9_high;
+    insert into public.pesanan(kode_pesanan, nama_pelanggan, status, dibuat_oleh, created_at)
+      values ('__T9_C', '__t9 B', 'dibatalkan', v_owner, '2020-01-13 04:00+00') returning id into t9_cancelled;
+
+    insert into public.item_pesanan(pesanan_id, nama_barang, qty, harga_satuan) values
+      (t9_low, '__T9 A', 2, 0),
+      (t9_high, '__T9 A', 3, 0),
+      (t9_high, '__T9 B', 4, 0),
+      (t9_high, '__T9 Solo', 6, 0),
+      (t9_cancelled, '__T9 A', 100, 0);
+
+    set local role authenticated;
+    t9_detail := public.detail_barang(t9_barang, null);
+    assert t9_detail->>'nama' = '__t9 Barang', 'detail: canonical group name';
+    assert t9_detail->'mingguan' = '[
+      {"minggu":"2020-01-06","qty":2},
+      {"minggu":"2020-01-13","qty":0},
+      {"minggu":"2020-01-20","qty":7}
+    ]'::jsonb, 'detail: Monday weeks in Jakarta, zero-filled and cancelled orders excluded';
+    assert t9_detail->'pelanggan_teratas' = '[
+      {"nama":"__t9 Z","qty":7}, {"nama":"__t9 A","qty":2}
+    ]'::jsonb, 'detail: customers ordered by quantity';
+    assert t9_detail->'ejaan' = '[
+      {"kunci":"__t9 a","contoh_nama":"__T9 A","terjual":5},
+      {"kunci":"__t9 b","contoh_nama":"__T9 B","terjual":4},
+      {"kunci":"__t9 tanpa penjualan","contoh_nama":"__t9 tanpa penjualan","terjual":0}
+    ]'::jsonb, 'detail: quantities per spelling, including aliases with no sales';
+
+    t9_detail := public.detail_barang(null, '__t9 solo');
+    assert t9_detail->>'nama' = '__T9 Solo' and jsonb_array_length(t9_detail->'ejaan') = 1,
+      'detail: ungrouped key';
+    assert public.detail_barang(null, '__t9 tidak ada') is null, 'detail: unknown key';
+    assert public.detail_barang(gen_random_uuid(), null) is null, 'detail: unknown group';
+
+    begin
+      perform public.detail_barang(null, null);
+      assert false, 'detail: two null arguments must raise';
+    exception when raise_exception then
+      assert sqlerrm = 'Pilih salah satu barang atau kunci.', format('detail: invalid argument error was %s', sqlerrm);
+    end;
+    begin
+      perform public.detail_barang(t9_barang, '__t9 solo');
+      assert false, 'detail: two non-null arguments must raise';
+    exception when raise_exception then
+      assert sqlerrm = 'Pilih salah satu barang atau kunci.', format('detail: invalid argument error was %s', sqlerrm);
+    end;
+
+    perform set_config('request.jwt.claims',
+      json_build_object('sub', v_helper, 'role', 'authenticated')::text, true);
+    begin
+      perform public.detail_barang(t9_barang, null);
+      assert false, 'detail: helper call must raise';
+    exception when raise_exception then
+      assert sqlerrm = 'Hanya pemilik.', format('detail: helper error was %s', sqlerrm);
     end;
 
     reset role;
