@@ -528,6 +528,21 @@ export type Database = {
         Returns: string
       }
       current_user_role: { Args: Record<PropertyKey, never>; Returns: string }
+      daftar_usulan: {
+        Args: { p_limit?: number }
+        Returns: {
+          ejaan_a: number
+          ejaan_b: number
+          id: string
+          kunci_a: string
+          kunci_b: string
+          nama_a: string
+          nama_b: string
+          terjual_a: number
+          terjual_b: number
+          total_menunggu: number
+        }[]
+      }
       dashboard_summary: {
         Args: { p_from: string; p_to: string }
         Returns: {
@@ -537,9 +552,19 @@ export type Database = {
           unpaid_count: number
         }[]
       }
+      jawab_usulan: {
+        Args: { p_id: string; p_jawaban: string }
+        Returns: undefined
+      }
+      keluarkan_ejaan: { Args: { p_kunci: string }; Returns: undefined }
       kunci_barang: { Args: { p_nama: string }; Returns: string }
+      nama_standar: { Args: { p_kuncis: string[] }; Returns: string }
       next_kode_pesanan: { Args: Record<PropertyKey, never>; Returns: string }
       security_posture: { Args: Record<PropertyKey, never>; Returns: Json }
+      ubah_nama_barang: {
+        Args: { p_barang_id: string; p_nama: string }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

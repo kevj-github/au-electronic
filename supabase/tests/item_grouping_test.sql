@@ -269,6 +269,165 @@ begin
   select harga_otomatis into v_oto from public.item_pesanan where id = v_item;
   assert not v_oto, '(m3) owner cannot set harga_otomatis to true';
 
+  ---------------------------------------------------------------------------
+  -- Task 4: grouping RPCs. Fixtures as DB owner with owner claims; RPCs run as
+  -- the authenticated owner / helper.
+  ---------------------------------------------------------------------------
+  declare
+    p4 uuid; p4x uuid;
+    u1 uuid; u2 uuid; u3 uuid; u5 uuid; u5b uuid; u6 uuid; u7 uuid; u8 uuid;
+    u9 uuid; u10 uuid; u11 uuid;
+    b_a uuid; b_b uuid; b_g uuid; b_x uuid;
+    r record; n bigint; st text; msg text; who uuid;
+    dp timestamptz;
+  begin
+    reset role;
+    perform set_config('request.jwt.claims',
+      json_build_object('sub', v_owner, 'role', 'authenticated')::text, true);
+
+    insert into public.pesanan(kode_pesanan, nama_pelanggan, status, dibuat_oleh)
+      values ('__T4_P', '__t4 walk-in', 'diproses', v_owner) returning id into p4;
+    insert into public.pesanan(kode_pesanan, nama_pelanggan, status, dibuat_oleh)
+      values ('__T4_X', '__t4 walk-in', 'dibatalkan', v_owner) returning id into p4x;
+    -- a1 is typed '__T4 A1' twice and '__t4 a1' once -> standard name '__T4 A1'
+    insert into public.item_pesanan(pesanan_id, nama_barang, qty, harga_satuan) values
+      (p4, '__T4 A1', 1, 0), (p4, '__T4 A1', 1, 0), (p4, '__t4 a1', 1, 0),
+      (p4, '__t4 a2', 1, 0), (p4, '__t4 b1', 1, 0), (p4, '__t4 b2', 1, 0),
+      (p4, '__t4 c1', 1, 0), (p4, '__t4 d1', 1, 0), (p4, '__t4 e1', 1, 0),
+      (p4, '__t4 f1', 1, 0), (p4, '__t4 f1', 1, 0), (p4x, '__t4 f1', 1, 0),
+      (p4, '__t4 f2', 1, 0), (p4, '__t4 g1', 1, 0), (p4, '__t4 g1', 1, 0),
+      (p4, '__t4 g2', 1, 0), (p4, '__t4 h1', 1, 0),
+      (p4, '__t4 i1', 1, 0), (p4, '__t4 i2', 1, 0);
+
+    insert into public.usulan_kemiripan(kunci_a, kunci_b, status) values ('__t4 a1','__t4 a2','menunggu') returning id into u1;
+    insert into public.usulan_kemiripan(kunci_a, kunci_b, status) values ('__t4 a1','__t4 c1','menunggu') returning id into u2;
+    insert into public.usulan_kemiripan(kunci_a, kunci_b, status) values ('__t4 b1','__t4 b2','menunggu') returning id into u3;
+    insert into public.usulan_kemiripan(kunci_a, kunci_b, status) values ('__t4 b1','__t4 d1','menunggu') returning id into u5;
+    insert into public.usulan_kemiripan(kunci_a, kunci_b, status) values ('__t4 b2','__t4 e1','menunggu') returning id into u5b;
+    insert into public.usulan_kemiripan(kunci_a, kunci_b, status) values ('__t4 a2','__t4 b2','menunggu') returning id into u6;
+    insert into public.usulan_kemiripan(kunci_a, kunci_b, status) values ('__t4 a1','__t4 b1','menunggu') returning id into u7;
+    insert into public.usulan_kemiripan(kunci_a, kunci_b, status, prioritas) values ('__t4 f1','__t4 f2','menunggu', 2000000) returning id into u8;
+    insert into public.usulan_kemiripan(kunci_a, kunci_b, status, prioritas) values ('__t4 g1','__t4 h1','menunggu', 1900000) returning id into u9;
+    insert into public.usulan_kemiripan(kunci_a, kunci_b, status) values ('__t4 g1','__t4 g2','menunggu') returning id into u10;
+    insert into public.usulan_kemiripan(kunci_a, kunci_b, status) values ('__t4 i1','__t4 i2','menunggu') returning id into u11;
+
+    -- helpers are refused by all four RPCs
+    perform set_config('request.jwt.claims',
+      json_build_object('sub', v_helper, 'role', 'authenticated')::text, true);
+    set local role authenticated;
+    msg := null;
+    begin perform public.jawab_usulan(u1, 'ya'); exception when others then msg := sqlerrm; end;
+    assert msg = 'Hanya pemilik.', format('helper jawab_usulan: %s', msg);
+    msg := null;
+    begin perform public.keluarkan_ejaan('__t4 a1'); exception when others then msg := sqlerrm; end;
+    assert msg = 'Hanya pemilik.', format('helper keluarkan_ejaan: %s', msg);
+    msg := null;
+    begin perform public.ubah_nama_barang(gen_random_uuid(), 'x'); exception when others then msg := sqlerrm; end;
+    assert msg = 'Hanya pemilik.', format('helper ubah_nama_barang: %s', msg);
+    msg := null;
+    begin perform * from public.daftar_usulan(5); exception when others then msg := sqlerrm; end;
+    assert msg = 'Hanya pemilik.', format('helper daftar_usulan: %s', msg);
+
+    reset role;
+    perform set_config('request.jwt.claims',
+      json_build_object('sub', v_owner, 'role', 'authenticated')::text, true);
+    set local role authenticated;
+
+    -- daftar_usulan: ungrouped sides, cancelled lines excluded, ordered by prioritas
+    select * into r from public.daftar_usulan(5) limit 1;
+    assert r.id = u8, 'daftar_usulan: highest prioritas first';
+    assert r.kunci_a = '__t4 f1' and r.kunci_b = '__t4 f2', 'daftar_usulan keys';
+    assert r.ejaan_a = 1 and r.ejaan_b = 1, 'daftar_usulan: ungrouped ejaan = 1';
+    assert r.terjual_a = 2 and r.terjual_b = 1, format('daftar_usulan terjual (cancelled excluded): %s/%s', r.terjual_a, r.terjual_b);
+    assert r.nama_a = '__t4 f1', 'daftar_usulan: ungrouped name is the spelling';
+    select count(*) into n from public.usulan_kemiripan where status = 'menunggu';
+    assert r.total_menunggu = n, 'daftar_usulan total_menunggu';
+    assert (select count(*) from public.daftar_usulan(2)) = 2, 'daftar_usulan honours limit';
+
+    -- ya, neither grouped
+    perform public.jawab_usulan(u1, 'ya');
+    select barang_id into b_a from public.alias_barang where kunci = '__t4 a1';
+    assert b_a is not null, 'ya: a1 grouped';
+    assert (select barang_id from public.alias_barang where kunci = '__t4 a2') = b_a, 'ya: a2 in same group';
+    assert (select nama from public.barang where id = b_a) = '__T4 A1', 'ya: name = most frequent spelling';
+    select status, dijawab_oleh into st, who from public.usulan_kemiripan where id = u1;
+    assert st = 'ya' and who = v_owner, 'ya: status and dijawab_oleh';
+    assert (select dijawab_pada from public.usulan_kemiripan where id = u1) is not null, 'ya: dijawab_pada';
+
+    -- second call is a no-op
+    perform public.jawab_usulan(u1, 'tidak');
+    assert (select status from public.usulan_kemiripan where id = u1) = 'ya', 'double answer must not change status';
+    perform public.jawab_usulan(u1, 'ya');
+    assert (select count(*) from public.barang where id = b_a) = 1
+       and (select count(*) from public.alias_barang where barang_id = b_a) = 2, 'double ya changes nothing';
+
+    -- ya, one side grouped
+    perform public.jawab_usulan(u2, 'ya');
+    assert (select barang_id from public.alias_barang where kunci = '__t4 c1') = b_a, 'ya one side grouped: c1 joins group A';
+    assert (select nama from public.barang where id = b_a) = '__T4 A1', 'ya one side grouped: name kept';
+
+    -- build group B with 4 keys
+    perform public.jawab_usulan(u3, 'ya');
+    perform public.jawab_usulan(u5, 'ya');
+    perform public.jawab_usulan(u5b, 'ya');
+    select barang_id into b_b from public.alias_barang where kunci = '__t4 b1';
+    assert b_b <> b_a and (select count(*) from public.alias_barang where barang_id = b_b) = 4, 'group B has 4 keys';
+    assert (select status from public.usulan_kemiripan where id = u7) = 'menunggu', 'u7 still pending across groups';
+
+    -- ya across groups: A (3 keys) merges into B (4 keys)
+    perform public.jawab_usulan(u6, 'ya');
+    assert (select count(*) from public.barang where id = b_a) = 0, 'merge: smaller barang deleted';
+    assert (select count(*) from public.alias_barang where barang_id = b_b) = 7, 'merge: all 7 keys in larger group';
+    select status, dijawab_oleh, dijawab_pada into st, who, dp from public.usulan_kemiripan where id = u7;
+    assert st = 'otomatis_sudah_sama' and who is null and dp is not null,
+      format('merge: pending row now in one group auto-closed (%s)', st);
+
+    -- ubah_nama_barang
+    perform public.ubah_nama_barang(b_b, '  Nama Baru  ');
+    assert (select nama from public.barang where id = b_b) = 'Nama Baru', 'rename trims';
+    msg := null;
+    begin perform public.ubah_nama_barang(b_b, '   '); exception when others then msg := sqlerrm; end;
+    assert msg = 'Nama tidak boleh kosong.', format('blank rename: %s', msg);
+    assert (select nama from public.barang where id = b_b) = 'Nama Baru', 'blank rename leaves name';
+
+    -- keluarkan_ejaan: b1 leaves; its ya/otomatis rows with group members -> tidak
+    perform public.keluarkan_ejaan('__t4 b1');
+    assert not exists (select 1 from public.alias_barang where kunci = '__t4 b1'), 'keluarkan: alias deleted';
+    assert (select status from public.usulan_kemiripan where id = u3) = 'tidak', 'keluarkan: u3 -> tidak';
+    assert (select status from public.usulan_kemiripan where id = u5) = 'tidak', 'keluarkan: u5 -> tidak';
+    assert (select status from public.usulan_kemiripan where id = u7) = 'tidak', 'keluarkan: u7 (otomatis_sudah_sama) -> tidak';
+    assert (select status from public.usulan_kemiripan where id = u6) = 'ya', 'keluarkan: unrelated row untouched';
+    assert (select count(*) from public.alias_barang where barang_id = b_b) = 6, 'keluarkan: group keeps others';
+    -- not grouped: no-op
+    perform public.keluarkan_ejaan('__t4 nope');
+
+    -- dissolve a 2-key group
+    perform public.jawab_usulan(u10, 'ya');
+    select barang_id into b_g from public.alias_barang where kunci = '__t4 g1';
+    -- daftar_usulan on a grouped side: u9 (g1 grouped, h1 not)
+    select * into r from public.daftar_usulan(5) where id = u9;
+    assert r.ejaan_a = 2 and r.ejaan_b = 1, format('daftar grouped ejaan: %s/%s', r.ejaan_a, r.ejaan_b);
+    assert r.terjual_a = 3 and r.terjual_b = 1, format('daftar grouped terjual: %s/%s', r.terjual_a, r.terjual_b);
+    assert r.nama_a = '__t4 g1', 'daftar grouped name = barang.nama';
+    perform public.keluarkan_ejaan('__t4 g1');
+    assert (select count(*) from public.barang where id = b_g) = 0, 'dissolve: barang deleted';
+    assert not exists (select 1 from public.alias_barang where kunci in ('__t4 g1','__t4 g2')), 'dissolve: both aliases gone';
+    assert (select status from public.usulan_kemiripan where id = u10) = 'tidak', 'dissolve: u10 -> tidak';
+
+    -- tidak
+    perform public.jawab_usulan(u11, 'tidak');
+    select status, dijawab_oleh into st, who from public.usulan_kemiripan where id = u11;
+    assert st = 'tidak' and who = v_owner and (select dijawab_pada from public.usulan_kemiripan where id = u11) is not null,
+      'tidak: status, dijawab_oleh, dijawab_pada';
+    assert not exists (select 1 from public.alias_barang where kunci in ('__t4 i1','__t4 i2')), 'tidak creates no group';
+    perform public.jawab_usulan(u11, 'ya');
+    assert (select status from public.usulan_kemiripan where id = u11) = 'tidak'
+       and not exists (select 1 from public.alias_barang where kunci = '__t4 i1'), 'answered row cannot be re-answered';
+
+    reset role;
+  end;
+
+
   raise exception 'ROLLBACK_OK';
 end
 $$;
