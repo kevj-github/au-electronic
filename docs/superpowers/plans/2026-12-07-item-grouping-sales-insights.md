@@ -290,6 +290,7 @@
   - Open Project → Schedules → `usulan-kemiripan` → Run Schedule for the first backlog run.
   - Check the execution history.
   - Optionally raise `USULAN_PAIRS_PER_RUN` for the backlog weeks.
+  - **Right after the deploy that ships the badge:** re-enable the default-price trigger. It was paused on live by migration `20261207084608` so helpers' orders don't get unmarked prices before then. Run `alter table public.item_pesanan enable trigger item_pesanan_zz_isi_harga_default;` as a new migration (`enable_default_harga_trigger`).
 - [ ] **Step 3:** Run `npm run build`. Expected: pass, and the route compiles.
 - [ ] **Step 4: Commit** with `feat(usulan): nightly Vercel schedule`.
 
