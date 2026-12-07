@@ -34,7 +34,10 @@ const REALTIME_ALLOWED = ['pelanggan', 'pesanan', 'users']
 interface Posture {
   priced_column_grants: Array<{ table: string; column: string; grantee: string }>
   table_select_grants: Array<{ table: string; grantee: string }>
-  owner_views: Record<string, { rechecks_owner: boolean; security_invoker: boolean }>
+  owner_views: Record<
+    string,
+    { rechecks_owner: boolean; security_invoker: boolean; client_grants: string[] }
+  >
   realtime_tables: string[]
 }
 
@@ -142,6 +145,12 @@ describe('the owner-gated views', () => {
     // security_invoker = true would subject the view to the same revoke it
     // exists to work around, breaking the owner's reads entirely.
     expect(posture.owner_views[view].security_invoker).toBe(false)
+  })
+
+  it.each(OWNER_VIEWS)('%s grants client roles SELECT only, and nothing to anon', (view) => {
+    // The views run as their owner, so an INSERT through an auto-updatable one
+    // skips RLS on the base table. Supabase's default grants include writes.
+    expect(posture.owner_views[view].client_grants).toEqual(['authenticated:SELECT'])
   })
 })
 
