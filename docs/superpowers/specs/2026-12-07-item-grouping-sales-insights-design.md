@@ -134,7 +134,7 @@ When a group is first created, `barang.nama` is set to **the most frequent origi
 - **Only positive past prices are copied** (`harga_satuan > 0` in the lookup). A one-off free item never turns into a free default. The trigger skips past it to the most recent paid price, and if the pair was never paid for, the line stays empty.
 - **Marker:** a new column `item_pesanan.harga_otomatis boolean not null default false`, set to `true` when the trigger fills a price.
   - It is owner-only, like the priced columns: revoke column SELECT from `anon`/`authenticated`, expose it through `item_pesanan_owner`, and add the assertion to `test:db`.
-  - It is cleared (`false`) only when the owner edits that price (`updateItemHarga`). The owner does **not** need to confirm a default price: the badge is a notice, not a task.
+  - It is fully controlled by the database: the trigger sets it on every insert and, on update, clears it whenever `harga_satuan` changes. Client-supplied values are ignored, and the app never writes it. The owner does **not** need to confirm a default price: the badge is a notice, not a task.
   - The owner UI (`ItemsSection` price editor, desktop and mobile) shows a small, non-interactive "otomatis" badge while it is true. Invoices, PDFs and the Epson print never show it.
 - Logic:
   1. `k := kunci_barang(new.nama_barang)`.

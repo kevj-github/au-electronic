@@ -146,7 +146,7 @@
 - [ ] **Step 1: Write the failing tests.**
   - `createPesanan` passes `harga_satuan: null` for a line whose input was `null`.
   - `addItemToPesanan` sends an insert payload whose `harga_satuan` is `null`.
-  - `updateItemHarga(id, 5000)` updates `{ harga_satuan: 5000, harga_otomatis: false }`.
+  - `updateItemHarga(id, 5000)` updates only `{ harga_satuan: 5000 }`. The app never writes `harga_otomatis`; the DB trigger clears it when the price changes (Task 2).
   - `OrderForm` submits `harga_satuan: null` for an empty price field and `0` for a typed `"0"`.
   - `ItemsSection` shows a non-interactive badge with the text `otomatis` (`title="Harga diisi otomatis dari pesanan sebelumnya"`) when `harga_otomatis` is true, in both layouts. It is not a button. No badge when false.
   - Add a `@ts-expect-error` case: `itemsEmbed(false, 'id, harga_otomatis')`.
