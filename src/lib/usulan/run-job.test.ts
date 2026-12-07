@@ -12,13 +12,14 @@ function setup(n: number, replyFor: (pairs: { pair_id: string }[], call: number)
     prioritas: 10,
   }))
   const rows: Record<string, unknown>[] = []
+  const abortSignal = vi.fn()
   const upsert = vi.fn((r: Record<string, unknown>[], opts?: unknown) => {
     void opts
     rows.push(...r)
-    return { select: () => Promise.resolve({ data: r.map((_, i) => ({ id: String(i) })), error: null }) }
+    return { select: () => Object.assign(Promise.resolve({ data: r.map((_, i) => ({ id: String(i) })), error: null }), { abortSignal }) }
   })
   const supabase = {
-    rpc: vi.fn().mockResolvedValue({ data: cands, error: null }),
+    rpc: vi.fn(() => Object.assign(Promise.resolve({ data: cands, error: null }), { abortSignal })),
     from: vi.fn(() => ({ upsert })),
   } as unknown as SupabaseClient<Database>
   let call = 0
@@ -27,7 +28,7 @@ function setup(n: number, replyFor: (pairs: { pair_id: string }[], call: number)
     return replyFor(pairs, call++)
   })
   const anthropic = { beta: { messages: { create } } } as unknown as Anthropic
-  return { supabase, anthropic, create, upsert, rows }
+  return { supabase, anthropic, create, upsert, rows, abortSignal }
 }
 const reply = (hasil: unknown[]) => ({
   stop_reason: 'end_turn',
@@ -52,7 +53,9 @@ describe('runUsulanJob', () => {
 
   it('uses ignoreDuplicates upsert on kunci_a,kunci_b', async () => {
     const s = setup(2, (pairs) => reply(pairs.map((p) => ({ pair_id: p.pair_id, putusan: 'sama', alasan: '' }))))
-    await runUsulanJob({ supabase: s.supabase, anthropic: s.anthropic, limit: 5 })
+    const signal = new AbortController().signal
+    await runUsulanJob({ supabase: s.supabase, anthropic: s.anthropic, limit: 5, signal })
+    expect(s.abortSignal.mock.calls).toEqual([[signal], [signal]])
     expect(s.rows).toHaveLength(2)
     expect(s.upsert.mock.calls[0][1]).toEqual({ onConflict: 'kunci_a,kunci_b', ignoreDuplicates: true })
   })

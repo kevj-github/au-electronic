@@ -23,7 +23,9 @@ export async function runUsulanJob(deps: {
   const log = deps.log ?? (() => {})
   const result: UsulanJobResult = { candidates: 0, judged: 0, inserted: 0, failedChunks: 0 }
 
-  const { data, error } = await supabase.rpc('cari_kandidat_kemiripan', { p_limit: limit })
+  const candidatesQuery = supabase.rpc('cari_kandidat_kemiripan', { p_limit: limit })
+  if (signal) candidatesQuery.abortSignal(signal)
+  const { data, error } = await candidatesQuery
   if (error) throw new Error(`cari_kandidat_kemiripan: ${error.message}`)
   const candidates = data ?? []
   result.candidates = candidates.length
@@ -60,10 +62,12 @@ export async function runUsulanJob(deps: {
       })
       if (rows.length === 0) continue
 
-      const { data: ins, error: insErr } = await supabase
+      const insertQuery = supabase
         .from('usulan_kemiripan')
         .upsert(rows, { onConflict: 'kunci_a,kunci_b', ignoreDuplicates: true })
         .select('id')
+      if (signal) insertQuery.abortSignal(signal)
+      const { data: ins, error: insErr } = await insertQuery
       if (insErr) throw new Error(insErr.message)
       result.inserted += ins?.length ?? 0
     } catch (e) {
