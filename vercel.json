@@ -1,15 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "functions": {
-    "src/app/api/jobs/usulan-kemiripan/route.ts": {
-      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
-    }
-  },
   "schedules": {
     "usulan-kemiripan": {
       "schedule": "0 2 * * *",
       "timezone": "Asia/Jakarta",
-      "function": "api/jobs/usulan-kemiripan"
+      "path": "/api/jobs/usulan-kemiripan",
+      "requestMethod": "POST"
     }
   }
 }
