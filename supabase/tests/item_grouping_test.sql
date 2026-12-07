@@ -19,6 +19,9 @@ declare
   v_dn uuid; v_w uuid; v_gn uuid; v_new uuid; v_item uuid;
   v_harga numeric; v_oto boolean;
 begin
+  -- The default-price trigger is disabled on live by design; the Task 2
+  -- cases need it. Rolled back by ROLLBACK_OK.
+  alter table public.item_pesanan enable trigger item_pesanan_zz_isi_harga_default;
   select id into v_owner  from public.users where role = 'owner'  limit 1;
   select id into v_helper from public.users where role = 'helper' limit 1;
   assert v_owner  is not null, 'no owner user to test with';
@@ -427,6 +430,94 @@ begin
     reset role;
   end;
 
+
+  ---------------------------------------------------------------------------
+  -- Task 8: penjualan_barang
+  ---------------------------------------------------------------------------
+  declare
+    t8_x uuid; t8_y uuid; t8_o1 uuid; t8_o2 uuid; t8_o3 uuid; t8_o4 uuid; t8_o5 uuid;
+    t8_b uuid; r record; n bigint; tb bigint;
+  begin
+    reset role;
+    perform set_config('request.jwt.claims',
+      json_build_object('sub', v_owner, 'role', 'authenticated')::text, true);
+    insert into public.pelanggan(nama) values ('__t8_X') returning id into t8_x;
+    insert into public.pelanggan(nama) values ('__t8_Y') returning id into t8_y;
+
+    -- current period 2020-01-01..2020-01-31; previous 2019-12-01..2019-12-31
+    insert into public.pesanan(kode_pesanan, pelanggan_id, status, dibuat_oleh, created_at)
+      values ('__T8_1', t8_x, 'selesai', v_owner, '2020-01-10') returning id into t8_o1;
+    insert into public.pesanan(kode_pesanan, pelanggan_id, status, dibuat_oleh, created_at)
+      values ('__T8_2', t8_y, 'selesai', v_owner, '2020-01-12') returning id into t8_o2;
+    insert into public.pesanan(kode_pesanan, pelanggan_id, status, dibuat_oleh, created_at)
+      values ('__T8_3', t8_x, 'dibatalkan', v_owner, '2020-01-14') returning id into t8_o3;
+    insert into public.pesanan(kode_pesanan, pelanggan_id, status, dibuat_oleh, created_at)
+      values ('__T8_4', t8_x, 'selesai', v_owner, '2019-12-15') returning id into t8_o4;
+    insert into public.pesanan(kode_pesanan, pelanggan_id, status, dibuat_oleh, created_at)
+      values ('__T8_5', t8_y, 'selesai', v_owner, '2020-01-20') returning id into t8_o5;
+
+    insert into public.item_pesanan(pesanan_id, nama_barang, qty, harga_satuan) values
+      (t8_o1, '__t8 kabel a', 2, 0),
+      (t8_o2, '__T8  Kabel B', 3, 0),
+      (t8_o3, '__t8 kabel a', 100, 0),   -- cancelled: must not count
+      (t8_o4, '__t8 kabel a', 1, 0),     -- previous period
+      (t8_o5, '__t8 resistor 50% abc', 1, 0),
+      (t8_o5, '__t8 resistor 500 abc', 1, 0),
+      (t8_o5, '__t8 solo', 4, 0);
+
+    insert into public.barang(nama) values ('__t8 Kabel') returning id into t8_b;
+    insert into public.alias_barang(kunci, barang_id, dibuat_oleh) values
+      ('__t8 kabel a', t8_b, v_owner), ('__t8 kabel b', t8_b, v_owner);
+
+    set local role authenticated;
+    perform set_config('request.jwt.claims',
+      json_build_object('sub', v_owner, 'role', 'authenticated')::text, true);
+
+    -- grouped keys are summed into one row; cancelled excluded; previous period
+    select * into r from public.penjualan_barang('2020-01-01', '2020-01-31', '__t8 kabel') ;
+    assert r.barang_id = t8_b and r.kunci is null and r.nama = '__t8 Kabel', 'penjualan: grouped row identity';
+    assert r.qty = 5, format('penjualan: grouped qty %s (want 2+3, cancelled excluded)', r.qty);
+    assert r.qty_sebelumnya = 1, format('penjualan: previous qty %s', r.qty_sebelumnya);
+    assert r.jumlah_pesanan = 2 and r.jumlah_pelanggan = 2,
+      format('penjualan: orders/customers %s/%s', r.jumlah_pesanan, r.jumlah_pelanggan);
+    select count(*) into n from public.penjualan_barang('2020-01-01', '2020-01-31', '__t8 kabel');
+    assert n = 1, 'penjualan: one row per group';
+
+    -- search matches any key in the group, not only the display name
+    select count(*) into n from public.penjualan_barang('2020-01-01', '2020-01-31', 'kabel b');
+    assert n = 1, 'penjualan: search matches a non-display key of the group';
+
+    -- ungrouped key row
+    select * into r from public.penjualan_barang('2020-01-01', '2020-01-31', '__t8 solo');
+    assert r.barang_id is null and r.kunci = '__t8 solo' and r.qty = 4, 'penjualan: ungrouped row';
+
+    -- literal % in the search
+    select count(*), max(total_baris) into n, tb
+      from public.penjualan_barang('2020-01-01', '2020-01-31', '50%');
+    assert n = 1 and tb = 1, format('penjualan: 50%% matched %s rows', n);
+    assert (select nama from public.penjualan_barang('2020-01-01', '2020-01-31', '50%')) like '%50% abc',
+      'penjualan: 50% matches only the literal';
+    -- literal _ is not a wildcard
+    select count(*) into n from public.penjualan_barang('2020-01-01', '2020-01-31', '__t8_kabel');
+    assert n = 0, 'penjualan: underscore must be literal';
+
+    -- pagination
+    select count(*), max(total_baris) into n, tb
+      from public.penjualan_barang('2020-01-01', '2020-01-31', '__t8', 2, 0);
+    assert n = 2 and tb = 4, format('penjualan: page size %s total %s', n, tb);
+
+    -- helper is refused
+    perform set_config('request.jwt.claims',
+      json_build_object('sub', v_helper, 'role', 'authenticated')::text, true);
+    begin
+      perform * from public.penjualan_barang('2020-01-01', '2020-01-31', null);
+      assert false, 'penjualan: helper call must raise';
+    exception when raise_exception then
+      assert sqlerrm = 'Hanya pemilik.', format('penjualan: helper error was %s', sqlerrm);
+    end;
+
+    reset role;
+  end;
 
   raise exception 'ROLLBACK_OK';
 end

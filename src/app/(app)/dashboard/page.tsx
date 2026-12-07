@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getCurrentUser } from '@/lib/supabase/request-cache'
@@ -127,6 +128,13 @@ export default async function DashboardPage({
           <p className="text-2xl font-semibold mt-1">{unpaidCount} pesanan</p>
         </div>
       </div>
+
+      <Link
+        href="/dashboard/barang"
+        className="inline-block text-sm font-medium text-blue-600 hover:underline"
+      >
+        Lihat Penjualan Barang →
+      </Link>
 
       {/* Piutang list */}
       <div>

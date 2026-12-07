@@ -569,6 +569,25 @@ export type Database = {
       kunci_barang: { Args: { p_nama: string }; Returns: string }
       nama_standar: { Args: { p_kuncis: string[] }; Returns: string }
       next_kode_pesanan: { Args: Record<PropertyKey, never>; Returns: string }
+      penjualan_barang: {
+        Args: {
+          p_cari?: string
+          p_from: string
+          p_limit?: number
+          p_offset?: number
+          p_to: string
+        }
+        Returns: {
+          barang_id: string
+          jumlah_pelanggan: number
+          jumlah_pesanan: number
+          kunci: string
+          nama: string
+          qty: number
+          qty_sebelumnya: number
+          total_baris: number
+        }[]
+      }
       security_posture: { Args: Record<PropertyKey, never>; Returns: Json }
       ubah_nama_barang: {
         Args: { p_barang_id: string; p_nama: string }
