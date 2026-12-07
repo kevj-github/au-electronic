@@ -561,6 +561,10 @@ export type Database = {
           unpaid_count: number
         }[]
       }
+      detail_barang: {
+        Args: { p_barang_id: string; p_kunci: string }
+        Returns: Json
+      }
       jawab_usulan: {
         Args: { p_id: string; p_jawaban: string }
         Returns: undefined
