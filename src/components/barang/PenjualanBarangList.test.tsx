@@ -30,6 +30,9 @@ describe('trendLabel', () => {
   it('shows a down arrow with percent', () => {
     expect(trendLabel(8, 10)).toBe('▼ 20%')
   })
+  it('shows a 100% drop when sales stopped', () => {
+    expect(trendLabel(0, 6)).toBe('▼ 100%')
+  })
   it('shows a dash when both are 0', () => {
     expect(trendLabel(0, 0)).toBe('–')
   })

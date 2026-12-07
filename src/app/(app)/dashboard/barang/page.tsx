@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getCurrentUser } from '@/lib/supabase/request-cache'
 import { PenjualanBarangList } from '@/components/barang/PenjualanBarangList'
 import { PenjualanFilter } from '@/components/barang/PenjualanFilter'
+import { parsePage, resolvePeriod } from './period'
 
 export const metadata: Metadata = { title: 'Penjualan Barang' }
 
@@ -26,10 +27,10 @@ export default async function PenjualanBarangPage({
   const now = new Date()
   const defaultFrom = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10)
   const defaultTo = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().slice(0, 10)
-  const filterFrom = from ?? defaultFrom
-  const filterTo = to ?? defaultTo
+  // Invalid/empty dates fall back to the defaults; from > to is swapped.
+  const { from: filterFrom, to: filterTo } = resolvePeriod(from, to, defaultFrom, defaultTo)
 
-  const page = Math.max(1, Math.floor(Number(pageParam)) || 1)
+  const page = parsePage(pageParam)
   const cari = q?.trim() || undefined
 
   const { data, error } = await supabase.rpc('penjualan_barang', {
@@ -56,6 +57,16 @@ export default async function PenjualanBarangPage({
   const totalRows = Number(data?.[0]?.total_baris ?? 0)
   const totalPages = Math.max(1, Math.ceil(totalRows / PAGE_SIZE))
 
+  // A page past the end (stale link, filter narrowed) would render an empty
+  // list with no pagination: send the user back to page 1.
+  if (page > totalPages) {
+    const p = new URLSearchParams()
+    if (from) p.set('from', from)
+    if (to) p.set('to', to)
+    if (cari) p.set('q', cari)
+    redirect(`/dashboard/barang${p.size ? `?${p}` : ''}`)
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between flex-wrap gap-3">
@@ -64,7 +75,12 @@ export default async function PenjualanBarangPage({
           ← Dashboard
         </Link>
       </div>
-      <PenjualanFilter />
+      <PenjualanFilter
+        from={filterFrom}
+        to={filterTo}
+        defaultFrom={defaultFrom}
+        defaultTo={defaultTo}
+      />
       <p className="text-sm text-muted-foreground">
         {totalRows} barang · tren dibanding periode sebelumnya yang sama panjang
       </p>

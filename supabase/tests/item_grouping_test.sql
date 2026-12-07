@@ -463,7 +463,8 @@ begin
       (t8_o4, '__t8 kabel a', 1, 0),     -- previous period
       (t8_o5, '__t8 resistor 50% abc', 1, 0),
       (t8_o5, '__t8 resistor 500 abc', 1, 0),
-      (t8_o5, '__t8 solo', 4, 0);
+      (t8_o5, '__t8 solo', 4, 0),
+      (t8_o4, 'zz8 dropped', 6, 0);      -- sold only in the previous period
 
     insert into public.barang(nama) values ('__t8 Kabel') returning id into t8_b;
     insert into public.alias_barang(kunci, barang_id, dibuat_oleh) values
@@ -490,6 +491,11 @@ begin
     -- ungrouped key row
     select * into r from public.penjualan_barang('2020-01-01', '2020-01-31', '__t8 solo');
     assert r.barang_id is null and r.kunci = '__t8 solo' and r.qty = 4, 'penjualan: ungrouped row';
+
+    -- sold only in the previous period: listed with qty 0 (restocking)
+    select * into r from public.penjualan_barang('2020-01-01', '2020-01-31', 'zz8 dropped');
+    assert r.kunci = 'zz8 dropped' and r.qty = 0 and r.qty_sebelumnya = 6
+       and r.jumlah_pesanan = 0, 'penjualan: previous-only item appears with qty 0';
 
     -- literal % in the search
     select count(*), max(total_baris) into n, tb

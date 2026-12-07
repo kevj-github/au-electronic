@@ -10,15 +10,24 @@ import { Button } from '@/components/ui/button'
  * pushing on every change would overwrite each other with stale params);
  * search pushes on submit. Any change resets to page 1.
  */
-export function PenjualanFilter() {
+interface Props {
+  /** Resolved period actually shown (URL values or the defaults). */
+  from: string
+  to: string
+  defaultFrom: string
+  defaultTo: string
+}
+
+export function PenjualanFilter({ from: activeFrom, to: activeTo, defaultFrom, defaultTo }: Props) {
   const router = useRouter()
   const params = useSearchParams()
-  const [from, setFrom] = useState(params.get('from') ?? '')
-  const [to, setTo] = useState(params.get('to') ?? '')
+  const [from, setFrom] = useState(activeFrom)
+  const [to, setTo] = useState(activeTo)
   const [q, setQ] = useState(params.get('q') ?? '')
 
   function apply(nextFrom: string, nextTo: string, nextQ: string) {
     const p = new URLSearchParams()
+    // A cleared date input means "default": drop it from the URL.
     if (nextFrom) p.set('from', nextFrom)
     if (nextTo) p.set('to', nextTo)
     if (nextQ.trim()) p.set('q', nextQ.trim())
@@ -26,8 +35,8 @@ export function PenjualanFilter() {
   }
 
   function reset() {
-    setFrom('')
-    setTo('')
+    setFrom(defaultFrom)
+    setTo(defaultTo)
     setQ('')
     router.push('/dashboard/barang')
   }
@@ -72,7 +81,7 @@ export function PenjualanFilter() {
           className="h-8 w-36 text-sm"
           aria-label="Sampai tanggal"
         />
-        {(from || to || q) && (
+        {(from !== defaultFrom || to !== defaultTo || q) && (
           <Button variant="ghost" size="sm" onClick={reset} className="h-8 text-xs">
             Reset
           </Button>
