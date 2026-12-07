@@ -81,6 +81,15 @@ describe('UsulanKemiripanSection', () => {
     expect(screen.getByText('Kabel HDMI 1')).toBeTruthy()
   })
 
+  it('restores the row and shows a generic error when the action throws', async () => {
+    jawabUsulan.mockRejectedValue(new Error('network'))
+    const user = userEvent.setup()
+    render(<UsulanKemiripanSection usulan={rows} total={2} />)
+    await user.click(screen.getAllByRole('button', { name: 'Ya' })[0])
+    await waitFor(() => expect(screen.getByText('Gagal menyimpan. Coba lagi.')).toBeTruthy())
+    expect(screen.getByText('Kabel HDMI 1')).toBeTruthy()
+  })
+
   it('Lewati hides the row without calling the action', async () => {
     const user = userEvent.setup()
     render(<UsulanKemiripanSection usulan={rows} total={2} />)

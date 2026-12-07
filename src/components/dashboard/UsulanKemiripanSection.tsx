@@ -46,6 +46,9 @@ export function UsulanKemiripanSection({ usulan, total }: { usulan: UsulanRow[];
         setRowHidden(id, false)
         setErrors((prev) => ({ ...prev, [id]: result.error! }))
       }
+    } catch {
+      setRowHidden(id, false)
+      setErrors((prev) => ({ ...prev, [id]: 'Gagal menyimpan. Coba lagi.' }))
     } finally {
       inFlight.current.delete(id)
     }
