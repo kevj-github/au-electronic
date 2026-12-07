@@ -1,0 +1,76 @@
+import { describe, it, expect, vi } from 'vitest'
+import type Anthropic from '@anthropic-ai/sdk'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import type { Database } from '@/lib/database.types'
+import { runUsulanJob } from './run-job'
+
+function setup(n: number, replyFor: (pairs: { pair_id: string }[], call: number) => unknown) {
+  const cands = Array.from({ length: n }, (_, i) => ({
+    kunci_a: `a${String(i).padStart(3, '0')}`,
+    kunci_b: `b${String(i).padStart(3, '0')}`,
+    skor: 0.5,
+    prioritas: 10,
+  }))
+  const rows: Record<string, unknown>[] = []
+  const upsert = vi.fn((r: Record<string, unknown>[], opts?: unknown) => {
+    void opts
+    rows.push(...r)
+    return { select: () => Promise.resolve({ data: r.map((_, i) => ({ id: String(i) })), error: null }) }
+  })
+  const supabase = {
+    rpc: vi.fn().mockResolvedValue({ data: cands, error: null }),
+    from: vi.fn(() => ({ upsert })),
+  } as unknown as SupabaseClient<Database>
+  let call = 0
+  const create = vi.fn(async (body: { messages: { content: string }[] }) => {
+    const pairs = JSON.parse(body.messages[0].content) as { pair_id: string }[]
+    return replyFor(pairs, call++)
+  })
+  const anthropic = { beta: { messages: { create } } } as unknown as Anthropic
+  return { supabase, anthropic, create, upsert, rows }
+}
+const reply = (hasil: unknown[]) => ({
+  stop_reason: 'end_turn',
+  usage: { input_tokens: 1, output_tokens: 1 },
+  content: [{ type: 'text', text: JSON.stringify({ hasil }) }],
+})
+
+describe('runUsulanJob', () => {
+  it('chunks 120 candidates as 50/50/20 and maps statuses', async () => {
+    const s = setup(120, (pairs) =>
+      reply(pairs.map((p, i) => ({ pair_id: p.pair_id, putusan: (['sama', 'ragu', 'beda'] as const)[i % 3], alasan: 'r' }))),
+    )
+    const r = await runUsulanJob({ supabase: s.supabase, anthropic: s.anthropic, limit: 300 })
+    expect(s.create).toHaveBeenCalledTimes(3)
+    expect(r).toEqual({ candidates: 120, judged: 120, inserted: 120, failedChunks: 0 })
+    expect(s.upsert.mock.calls[0][0].length).toBe(50)
+    const byStatus = (st: string) => s.rows.filter((x) => x.status === st).length
+    expect(byStatus('otomatis_beda')).toBe(38)
+    expect(byStatus('menunggu')).toBe(82)
+    expect(s.rows.every((x) => (x.ai_putusan === 'beda') === (x.status === 'otomatis_beda'))).toBe(true)
+  })
+
+  it('uses ignoreDuplicates upsert on kunci_a,kunci_b', async () => {
+    const s = setup(2, (pairs) => reply(pairs.map((p) => ({ pair_id: p.pair_id, putusan: 'sama', alasan: '' }))))
+    await runUsulanJob({ supabase: s.supabase, anthropic: s.anthropic, limit: 5 })
+    expect(s.rows).toHaveLength(2)
+    expect(s.upsert.mock.calls[0][1]).toEqual({ onConflict: 'kunci_a,kunci_b', ignoreDuplicates: true })
+  })
+
+  it('leaves pairs missing from the reply uninserted', async () => {
+    const s = setup(3, (pairs) => reply([{ pair_id: pairs[0].pair_id, putusan: 'sama', alasan: '' }]))
+    const r = await runUsulanJob({ supabase: s.supabase, anthropic: s.anthropic, limit: 5 })
+    expect(s.rows).toHaveLength(1)
+    expect(r.judged).toBe(1)
+  })
+
+  it('counts a throwing chunk and keeps going', async () => {
+    const s = setup(120, (pairs, call) => {
+      if (call === 1) throw new Error('boom')
+      return reply(pairs.map((p) => ({ pair_id: p.pair_id, putusan: 'sama', alasan: '' })))
+    })
+    const r = await runUsulanJob({ supabase: s.supabase, anthropic: s.anthropic, limit: 300 })
+    expect(r.failedChunks).toBe(1)
+    expect(r.inserted).toBe(70)
+  })
+})

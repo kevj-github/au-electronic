@@ -527,6 +527,15 @@ export type Database = {
         }
         Returns: string
       }
+      cari_kandidat_kemiripan: {
+        Args: { p_limit?: number }
+        Returns: {
+          kunci_a: string
+          kunci_b: string
+          skor: number
+          prioritas: number
+        }[]
+      }
       current_user_role: { Args: Record<PropertyKey, never>; Returns: string }
       daftar_usulan: {
         Args: { p_limit?: number }
