@@ -20,11 +20,11 @@ With authorized access to the Preview deployment, send a POST to `/api/jobs/usul
 1. Before deploying the app to Production, apply all pending database migrations in order. The release needs the item sales list and detail RPCs and the blank-price fallback:
    - `20261207090828_penjualan_barang.sql`
    - `20261207091848_penjualan_barang_include_dropped.sql`
-   - `20261207092500_detail_barang.sql`
-   - `20261207093000_penjualan_barang_precise_period.sql`
-   - `20261207093500_preserve_blank_prices_during_rollout.sql`
-   - `20261207094000_rotate_candidate_tail.sql`
-   - `20261207094500_serialize_group_membership.sql`
+   - `20261207142257_detail_barang.sql`
+   - `20261207142304_penjualan_barang_precise_period.sql`
+   - `20261207142310_preserve_blank_prices_during_rollout.sql`
+   - `20261207142316_rotate_candidate_tail.sql`
+   - `20261207142317_serialize_group_membership.sql`
 2. Deploy the app to Production. The fallback lets owners save blank prices while automatic pricing is paused.
 3. Once the order page with the `otomatis` badge is live, apply the following as a new migration named `enable_default_harga_trigger`. Migration `20261207084608` paused the trigger to prevent automatic prices before the badge was available.
 
