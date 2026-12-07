@@ -99,7 +99,13 @@ When a group is first created, `barang.nama` is set to **the most frequent origi
 
 ### 5. Nightly suggestion job (Approach B)
 
-- **Trigger:** a Vercel Schedule (daily, 02:00 Asia/Jakarta) calls `POST /api/jobs/usulan-kemiripan`. The route rejects any request without the scheduler's secret header (`CRON_SECRET`). It runs server-side with the service-role admin client, on the Node runtime.
+- **Trigger:** a static Vercel Schedule (`schedules` in `vercel.json`, cron `0 2 * * *`, `timezone: "Asia/Jakarta"`) with a **private `function` target**.
+  - The handler is wrapped in `handleSchedule` from `@vercel/schedules`, and its function declares the `schedule/v1beta` trigger as its only trigger.
+  - It has no public URL, so it needs **no `CRON_SECRET`**.
+  - The exact function output path for a Next.js route must be confirmed with `vercel build` (look in `.vercel/output/functions`).
+  - **Fallback**, only if a Next.js route can't be a function target: a `path` target that checks `Authorization: Bearer ${CRON_SECRET}` on every request.
+  - It runs with the service-role admin client on the Node runtime. It must be idempotent: skip a repeat `executionId`, and a duplicate pair is already prevented by `unique(kunci_a, kunci_b)`.
+  - Function targets are not retried. A failed night is simply picked up the next night.
 - **Step 1, candidates (SQL, `cari_kandidat_kemiripan(p_limit)`):** among keys of non-cancelled orders, find pairs with `similarity(kunci_a, kunci_b) >= 0.45` (pg_trgm, GIN trigram index) that:
   - are not already in `usulan_kemiripan`,
   - are not already in the same group.
@@ -115,7 +121,7 @@ When a group is first created, `barang.nama` is set to **the most frequent origi
 - **Backlog:** the first nights work through the historical backlog at 300 pairs per night, best-sellers first. The limit is an env/config constant and can be raised temporarily. The route must finish well within the 300s function limit.
 - **Cost guard:** the per-night pair cap bounds spend. Log the token usage per run.
 - **Key:** `ANTHROPIC_API_KEY`, set in Vercel project env (server-only) and in `.env.local` for local runs (or `ant auth login` locally). Add it to `.env.example` as a placeholder.
-- **Setup:** the owner sets `ANTHROPIC_API_KEY`, `CRON_SECRET` and the schedule on Vercel. The plan must give them exact steps.
+- **Setup:** the owner sets `ANTHROPIC_API_KEY` in Vercel. The schedule ships in code and becomes active when it is deployed to production; it is inactive on Preview by default. The plan must give the owner exact steps.
 - **Manual run:** a manual entry point (e.g. `npm run job:usulan`, calling the same code) lets the backlog be processed and tested without the scheduler.
 
 ### 6. Default price trigger
@@ -175,7 +181,7 @@ When a group is first created, `barang.nama` is set to **the most frequent origi
 
 - Exact SQL, migration split, and index choices (expression index, GIN trigram index).
 - Prompt wording within the rules in §5, and tuning the thresholds and batch sizes.
-- Where the Vercel schedule is declared (`vercel.ts` vs `vercel.json`). How to test the route locally.
+- Confirming the function output path. Local testing (`vercel dev` plus `vercel schedules invoke <name> --local`, or the manual run).
 - Tests:
   - Unit tests for the trigger behaviour, via a DB test or scripted SQL against the live DB with cleanup, following project practice.
   - Assertions in `test:db` that a helper still gets `42501` on priced columns and that new tables are not in the Realtime publication.
