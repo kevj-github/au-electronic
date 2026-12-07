@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getCurrentUser } from '@/lib/supabase/request-cache'
@@ -10,6 +11,7 @@ import { formatRupiah } from '@/lib/utils'
 import { OrderList } from '@/components/pesanan/OrderList'
 // Server-render call site — see the note in components/pesanan/order-row.ts.
 import { toOrderRows, type PesananWithRelations } from '@/components/pesanan/order-row'
+import { UsulanKemiripanSection } from '@/components/dashboard/UsulanKemiripanSection'
 import { itemsEmbed, pembayaranEmbed } from '@/lib/pesanan-select'
 
 /**
@@ -50,7 +52,7 @@ export default async function DashboardPage({
   const fromTs = `${filterFrom}T00:00:00`
   const toTs = `${filterTo}T23:59:59`
 
-  const [{ data: summaryRows }, { data: unpaidRefs }] = await Promise.all([
+  const [{ data: summaryRows }, { data: unpaidRefs }, { data: usulanRows }] = await Promise.all([
     supabase.rpc('dashboard_summary', { p_from: fromTs, p_to: toTs }),
     supabase
       .from('pesanan_unpaid_owner')
@@ -58,6 +60,7 @@ export default async function DashboardPage({
       .order('created_at', { ascending: true })
       .limit(PIUTANG_LIST_LIMIT)
       .returns<{ id: string }[]>(),
+    supabase.rpc('daftar_usulan', { p_limit: 5 }),
   ])
 
   // Postgres numeric/bigint arrive as strings over PostgREST — coerce, don't
@@ -84,6 +87,9 @@ export default async function DashboardPage({
   // collapse into row views here and never reach the browser.
   const piutangRows = toOrderRows(piutangPesanan ?? [], true)
   const piutangTruncated = unpaidCount > piutangRows.length
+
+  const usulan = usulanRows ?? []
+  const usulanTotal = Number(usulan[0]?.total_menunggu ?? 0)
 
   const isDefaultPeriod = !from && !to
 
@@ -123,6 +129,13 @@ export default async function DashboardPage({
         </div>
       </div>
 
+      <Link
+        href="/dashboard/barang"
+        className="inline-block text-sm font-medium text-blue-600 hover:underline"
+      >
+        Lihat Penjualan Barang →
+      </Link>
+
       {/* Piutang list */}
       <div>
         <h3 className="font-medium mb-3">Tagihan Belum Lunas (terlama dulu)</h3>
@@ -139,6 +152,8 @@ export default async function DashboardPage({
           </>
         )}
       </div>
+
+      <UsulanKemiripanSection usulan={usulan} total={usulanTotal} />
     </div>
   )
 }

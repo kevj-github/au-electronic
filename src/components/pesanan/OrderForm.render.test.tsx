@@ -32,8 +32,9 @@ vi.mock('@/components/ui/input', () => ({
   },
 }))
 
+const createPesanan = vi.fn(async (...args: unknown[]) => { void args; return { pesananId: 'p1' } })
 vi.mock('@/app/(app)/pesanan/actions', () => ({
-  createPesanan: vi.fn(async () => ({ pesananId: 'p1' })),
+  createPesanan: (input: unknown) => createPesanan(input),
 }))
 
 vi.mock('next/navigation', () => ({
@@ -41,6 +42,7 @@ vi.mock('next/navigation', () => ({
 }))
 
 beforeEach(() => {
+  createPesanan.mockClear()
   for (const key of Object.keys(inputRenders)) delete inputRenders[key]
 })
 
@@ -67,5 +69,30 @@ describe('OrderForm mobile card re-render cost', () => {
     await user.type(firstQty, '5')
 
     expect(inputRenders[label]).toBe(rendersBefore)
+  })
+})
+
+describe('OrderForm price submission', () => {
+  async function submitWithPrice(price: string | null) {
+    const user = userEvent.setup()
+    const { container } = render(<OrderForm pelangganList={[]} isOwner />)
+    await user.type(screen.getByPlaceholderText('Nama pelanggan baru...'), 'Budi')
+    await user.click(screen.getByRole('button', { name: /tambah barang/i }))
+    const mobile = within(container.querySelector('.sm\\:hidden.space-y-2') as HTMLElement)
+    await user.type(mobile.getByPlaceholderText('Nama barang...'), 'Kabel')
+    await user.type(mobile.getByLabelText('Qty Kabel'), '2')
+    if (price !== null) await user.type(mobile.getByLabelText('Harga satuan Kabel'), price)
+    await user.click(screen.getByRole('button', { name: /simpan/i }))
+    return createPesanan.mock.calls[0]?.[0] as { items: Array<{ harga_satuan: number | null }> }
+  }
+
+  it('submits null for an empty price so the DB can fill a default', async () => {
+    const input = await submitWithPrice(null)
+    expect(input.items[0].harga_satuan).toBeNull()
+  })
+
+  it('submits 0 for a typed "0" — an explicit free item, not "no price"', async () => {
+    const input = await submitWithPrice('0')
+    expect(input.items[0].harga_satuan).toBe(0)
   })
 })

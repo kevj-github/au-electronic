@@ -26,7 +26,7 @@
  * Columns carrying price or payment data. A helper-facing select must contain
  * none of these. Used by the tests that enforce rule 2 above.
  */
-export const PRICED_COLUMNS = ['harga_satuan', 'subtotal', 'jumlah'] as const
+export const PRICED_COLUMNS = ['harga_satuan', 'subtotal', 'jumlah', 'harga_otomatis'] as const
 
 export type PricedColumn = (typeof PRICED_COLUMNS)[number]
 
@@ -82,7 +82,7 @@ export const PEMBAYARAN_SOURCE = 'pembayaran_owner' as const
  */
 export const DETAIL_ITEM_COLUMNS = {
   owner:
-    'id, nama_barang, qty, harga_satuan, subtotal, diambil_oleh_helper, dicek_oleh_owner, jumlah_diambil',
+    'id, nama_barang, qty, harga_satuan, subtotal, harga_otomatis, diambil_oleh_helper, dicek_oleh_owner, jumlah_diambil',
   helper: 'id, nama_barang, qty, diambil_oleh_helper, jumlah_diambil',
 } as const
 

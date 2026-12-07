@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ConfirmDeleteButton } from './ConfirmDeleteButton'
 
@@ -77,6 +77,38 @@ describe('ConfirmDeleteButton', () => {
     expect(await screen.findByText('Gagal menghapus.')).toBeInTheDocument()
     expect(onSuccess).not.toHaveBeenCalled()
     expect(screen.getByText('Hapus item ini?')).toBeInTheDocument()
+  })
+
+  it('re-enables cancel and confirmation when the action rejects, allowing retry', async () => {
+    const user = userEvent.setup()
+    const action = vi.fn(async () => ({})).mockRejectedValueOnce(new Error('Network error'))
+    const onSuccess = vi.fn()
+
+    render(
+      <ConfirmDeleteButton
+        renderTrigger={<button type="button" />}
+        triggerLabel="Hapus"
+        title="Hapus item ini?"
+        description="Tindakan ini tidak dapat dibatalkan."
+        action={action}
+        onSuccess={onSuccess}
+      />
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Hapus' }))
+    const dialog = within(await screen.findByRole('alertdialog'))
+    await user.click(dialog.getByRole('button', { name: 'Hapus' }))
+
+    expect(await dialog.findByText('Tindakan gagal. Silakan coba lagi.')).toBeInTheDocument()
+    expect(dialog.getByRole('button', { name: 'Batal' })).toBeEnabled()
+    expect(dialog.getByRole('button', { name: 'Hapus' })).toBeEnabled()
+    expect(onSuccess).not.toHaveBeenCalled()
+
+    await user.click(dialog.getByRole('button', { name: 'Hapus' }))
+
+    expect(action).toHaveBeenCalledTimes(2)
+    expect(onSuccess).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
   })
 
   it('calls onSuccess and closes the dialog when the action succeeds', async () => {

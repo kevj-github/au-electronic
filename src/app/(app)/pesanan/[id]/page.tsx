@@ -145,6 +145,7 @@ export default async function PesananDetailPage({
         dicek_oleh_owner: o.dicek_oleh_owner,
         harga_satuan: o.harga_satuan,
         subtotal: o.subtotal,
+        harga_otomatis: o.harga_otomatis,
       }
     }
     return {

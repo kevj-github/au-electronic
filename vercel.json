@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "usulan-kemiripan": {
+      "schedule": "0 2 * * *",
+      "timezone": "Asia/Jakarta",
+      "path": "/api/jobs/usulan-kemiripan",
+      "requestMethod": "POST"
+    }
+  }
+}

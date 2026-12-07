@@ -54,11 +54,17 @@ export function ConfirmDeleteButton({
   async function handleConfirm() {
     setLoading(true)
     setError(null)
-    const result = await action()
-    setLoading(false)
-    if (result?.error) {
-      setError(result.error)
+    try {
+      const result = await action()
+      if (result?.error) {
+        setError(result.error)
+        return
+      }
+    } catch {
+      setError('Tindakan gagal. Silakan coba lagi.')
       return
+    } finally {
+      setLoading(false)
     }
     setOpen(false)
     onSuccess?.()

@@ -7,6 +7,7 @@ export interface SectionItem {
   // Price fields are only present for owners (helpers never receive them).
   harga_satuan?: number
   subtotal?: number
+  harga_otomatis?: boolean
 }
 
 export interface EditState {

@@ -5,6 +5,7 @@ import { Pencil, Trash2, X, Check } from 'lucide-react'
 import { ItemChecklistCheckbox } from './ItemChecklistCheckbox'
 import { HelperItemChecklist } from './HelperItemChecklist'
 import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { formatRupiah, formatThousandsInput } from '@/lib/utils'
 import type { EditState, SectionItem } from './itemsSectionShared'
@@ -113,6 +114,10 @@ export function ItemRowDesktop({
       <td className="px-4 py-2 align-middle">{item.nama_barang}</td>
       {isOwner && (
         <td className="px-4 py-2 text-right align-middle">
+          <div className="flex items-center justify-end gap-2">
+          {item.harga_otomatis && (
+            <Badge variant="secondary" title="Harga diisi otomatis dari pesanan sebelumnya">otomatis</Badge>
+          )}
           {priceEditable ? (
             <Input
               type="text"
@@ -121,12 +126,13 @@ export function ItemRowDesktop({
               onChange={(e) => onPriceChange(e.target.value)}
               onBlur={onPriceBlur}
               disabled={isSavingPrice}
-              className="h-8 w-36 ml-auto text-right font-mono text-sm"
+              className="h-8 w-36 text-right font-mono text-sm"
               aria-label={`Harga satuan ${item.nama_barang}`}
             />
           ) : (
             <span className="font-mono">{formatRupiah(numPriceValue)}</span>
           )}
+          </div>
         </td>
       )}
       {isOwner && (

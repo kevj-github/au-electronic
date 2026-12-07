@@ -21,6 +21,14 @@ npm run types:check # Fails if database.types.ts has drifted from the live schem
 - **Realtime publication contains `pesanan`, `pelanggan` and `users`** (verified against live 2026-07-31; `replica identity full` on all three). **`item_pesanan` and `pembayaran` must NEVER be added** — their rows contain price/payment data that would leak to helpers via the websocket before the role-aware refetch. That invariant is the one that matters; the member list itself is not sensitive (`pesanan` has no price columns, `pelanggan` is readable by all authenticated users anyway, and RLS limits the `users` WAL image to the helper's own row). `RealtimeRefresh` uses the Realtime event only as a "something changed" signal and refetches via a server query.
 - **Pesanan status model**: three values only — `diproses`, `selesai`, `dibatalkan`. New pesanan always inserts as `diproses`. Only the owner can transition status. Helpers have no status-change actions.
 
+## Item grouping and sales insights
+
+- Keep the `zz` in `item_pesanan_zz_isi_harga_default`. PostgreSQL runs same-kind triggers alphabetically, and the default-price lookup must run after `item_pesanan_write_guard` clears helper-supplied prices. The `zzz` fallback runs last to handle blank prices during rollout.
+- Treat `harga_otomatis` as a masked price column. Owners read it through `item_pesanan_owner`. Helper queries omit it.
+- Keep the owner-only tables `barang`, `alias_barang` and `usulan_kemiripan` outside the Realtime publication.
+- Keep the Vercel schedule name `usulan-kemiripan` stable across deployments.
+- Use `public.kunci_barang(text)` whenever comparing item names. It defines the shared key for default pricing, grouping, suggestions and sales reports.
+
 ## Environment
 
 `.env.example` lists the 3 required vars: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (service-role key is server-only, used by `admin.ts` for user-management actions like `createUser`/`deleteHelper`).

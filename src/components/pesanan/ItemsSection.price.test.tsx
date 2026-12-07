@@ -29,7 +29,7 @@ vi.mock('@/app/(app)/pesanan/actions', () => ({
 const refresh = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
 
-function item(overrides: Partial<{ id: string; harga_satuan: number; qty: number }> = {}) {
+function item(overrides: Partial<{ id: string; harga_satuan: number; qty: number; harga_otomatis: boolean }> = {}) {
   return {
     id: 'item-1',
     nama_barang: 'Kabel',
@@ -236,5 +236,54 @@ describe('resync when the server price changes underneath the editor', () => {
     // Row B picks up the server change; row A keeps the in-progress edit.
     expect(priceField('Saklar').value).toBe('3.000')
     expect(priceField('Kabel').value).toBe('9.999')
+  })
+})
+
+describe('otomatis badge', () => {
+  const badges = () => screen.queryAllByText('otomatis')
+
+  it('shows a non-interactive badge in both layouts when the price was auto-filled', () => {
+    render(
+      <ItemsSection
+        pesananId="p1"
+        items={[item({ harga_satuan: 5000, harga_otomatis: true })]}
+        isOwner
+        isLocked={false}
+        priceEditable
+      />
+    )
+    // Mobile card + desktop table row are both always mounted.
+    expect(badges()).toHaveLength(2)
+    for (const b of badges()) {
+      expect(b).toHaveAttribute('title', 'Harga diisi otomatis dari pesanan sebelumnya')
+      expect(b.closest('button')).toBeNull()
+    }
+    expect(screen.queryByRole('button', { name: /otomatis/i })).toBeNull()
+  })
+
+  it('shows no badge when the price was not auto-filled', () => {
+    render(
+      <ItemsSection
+        pesananId="p1"
+        items={[item({ harga_satuan: 5000, harga_otomatis: false })]}
+        isOwner
+        isLocked={false}
+        priceEditable
+      />
+    )
+    expect(badges()).toHaveLength(0)
+  })
+
+  it('never shows the badge to a non-owner', () => {
+    render(
+      <ItemsSection
+        pesananId="p1"
+        items={[item({ harga_otomatis: true })]}
+        isOwner={false}
+        isLocked={false}
+        priceEditable={false}
+      />
+    )
+    expect(badges()).toHaveLength(0)
   })
 })

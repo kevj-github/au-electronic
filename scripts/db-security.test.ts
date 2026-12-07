@@ -23,6 +23,8 @@ import { existsSync, readFileSync } from 'node:fs'
 const PRICED = [
   { table: 'item_pesanan', column: 'harga_satuan' },
   { table: 'item_pesanan', column: 'subtotal' },
+  // Price metadata: whether a price was filled automatically from history.
+  { table: 'item_pesanan', column: 'harga_otomatis' },
   { table: 'pembayaran', column: 'jumlah' },
 ] as const
 
@@ -152,6 +154,13 @@ describe('realtime publication', () => {
     // Their WAL images carry price/payment data, which would reach a helper's
     // websocket before any role-aware refetch could filter it.
     expect(posture.realtime_tables).not.toContain(table)
+  })
+
+  it('keeps the item-grouping tables out of realtime', () => {
+    // Owner-only tables: their WAL images would reach every subscriber.
+    for (const table of ['barang', 'alias_barang', 'usulan_kemiripan']) {
+      expect(posture.realtime_tables).not.toContain(table)
+    }
   })
 })
 

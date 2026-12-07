@@ -25,11 +25,68 @@ export type Database = {
   }
   public: {
     Tables: {
+      alias_barang: {
+        Row: {
+          barang_id: string
+          created_at: string
+          dibuat_oleh: string | null
+          kunci: string
+        }
+        ComputedFields: never
+        Insert: {
+          barang_id: string
+          created_at?: string
+          dibuat_oleh?: string | null
+          kunci: string
+        }
+        Update: {
+          barang_id?: string
+          created_at?: string
+          dibuat_oleh?: string | null
+          kunci?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "alias_barang_barang_id_fkey"
+            columns: ["barang_id"]
+            isOneToOne: false
+            referencedRelation: "barang"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "alias_barang_dibuat_oleh_fkey"
+            columns: ["dibuat_oleh"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      barang: {
+        Row: {
+          created_at: string
+          id: string
+          nama: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          nama: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          nama?: string
+        }
+        Relationships: []
+      }
       item_pesanan: {
         Row: {
           catatan_item: string | null
           diambil_oleh_helper: boolean | null
           dicek_oleh_owner: boolean
+          harga_otomatis: boolean
           harga_satuan: number
           id: string
           jumlah_diambil: number
@@ -38,29 +95,32 @@ export type Database = {
           qty: number
           subtotal: number | null
         }
+        ComputedFields: never
         Insert: {
           catatan_item?: string | null
-          diambil_oleh_helper?: boolean | null
+          diambil_oleh_helper?: never
           dicek_oleh_owner?: boolean
+          harga_otomatis?: boolean
           harga_satuan: number
           id?: string
           jumlah_diambil?: number
           nama_barang: string
           pesanan_id: string
           qty: number
-          subtotal?: number | null
+          subtotal?: never
         }
         Update: {
           catatan_item?: string | null
-          diambil_oleh_helper?: boolean | null
+          diambil_oleh_helper?: never
           dicek_oleh_owner?: boolean
+          harga_otomatis?: boolean
           harga_satuan?: number
           id?: string
           jumlah_diambil?: number
           nama_barang?: string
           pesanan_id?: string
           qty?: number
-          subtotal?: number | null
+          subtotal?: never
         }
         Relationships: [
           {
@@ -88,6 +148,7 @@ export type Database = {
           telepon: string | null
           tipe: string
         }
+        ComputedFields: never
         Insert: {
           alamat?: string | null
           created_at?: string | null
@@ -116,6 +177,7 @@ export type Database = {
           metode: string
           pesanan_id: string
         }
+        ComputedFields: never
         Insert: {
           catatan?: string | null
           dibayar_pada?: string
@@ -173,6 +235,7 @@ export type Database = {
           tanggal_pengiriman: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           catatan?: string | null
           colly?: number | null
@@ -224,6 +287,7 @@ export type Database = {
           tahun: number
           urutan: number
         }
+        ComputedFields: never
         Insert: {
           bulan: number
           tahun: number
@@ -241,6 +305,7 @@ export type Database = {
           key: string
           value: string
         }
+        ComputedFields: never
         Insert: {
           key: string
           value: string
@@ -259,6 +324,7 @@ export type Database = {
           nama: string
           role: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           email: string
@@ -275,12 +341,64 @@ export type Database = {
         }
         Relationships: []
       }
+      usulan_kemiripan: {
+        Row: {
+          ai_alasan: string | null
+          ai_putusan: string | null
+          created_at: string
+          dijawab_oleh: string | null
+          dijawab_pada: string | null
+          id: string
+          kunci_a: string
+          kunci_b: string
+          prioritas: number
+          skor_trigram: number | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          ai_alasan?: string | null
+          ai_putusan?: string | null
+          created_at?: string
+          dijawab_oleh?: string | null
+          dijawab_pada?: string | null
+          id?: string
+          kunci_a: string
+          kunci_b: string
+          prioritas?: number
+          skor_trigram?: number | null
+          status?: string
+        }
+        Update: {
+          ai_alasan?: string | null
+          ai_putusan?: string | null
+          created_at?: string
+          dijawab_oleh?: string | null
+          dijawab_pada?: string | null
+          id?: string
+          kunci_a?: string
+          kunci_b?: string
+          prioritas?: number
+          skor_trigram?: number | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "usulan_kemiripan_dijawab_oleh_fkey"
+            columns: ["dijawab_oleh"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       item_pesanan_owner: {
         Row: {
           diambil_oleh_helper: boolean | null
           dicek_oleh_owner: boolean | null
+          harga_otomatis: boolean | null
           harga_satuan: number | null
           id: string | null
           jumlah_diambil: number | null
@@ -289,9 +407,11 @@ export type Database = {
           qty: number | null
           subtotal: number | null
         }
+        ComputedFields: never
         Insert: {
           diambil_oleh_helper?: boolean | null
           dicek_oleh_owner?: boolean | null
+          harga_otomatis?: boolean | null
           harga_satuan?: number | null
           id?: string | null
           jumlah_diambil?: number | null
@@ -303,6 +423,7 @@ export type Database = {
         Update: {
           diambil_oleh_helper?: boolean | null
           dicek_oleh_owner?: boolean | null
+          harga_otomatis?: boolean | null
           harga_satuan?: number | null
           id?: string | null
           jumlah_diambil?: number | null
@@ -338,6 +459,7 @@ export type Database = {
           metode: string | null
           pesanan_id: string | null
         }
+        ComputedFields: never
         Insert: {
           catatan?: string | null
           dibayar_pada?: string | null
@@ -389,11 +511,21 @@ export type Database = {
           total_dibayar: number | null
           total_pesanan: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
     }
     Functions: {
-      clear_all_pelanggan: { Args: never; Returns: number }
+      cari_kandidat_kemiripan: {
+        Args: { p_limit?: number }
+        Returns: {
+          kunci_a: string
+          kunci_b: string
+          prioritas: number
+          skor: number
+        }[]
+      }
+      clear_all_pelanggan: { Args: Record<PropertyKey, never>; Returns: number }
       create_pesanan_atomic: {
         Args: {
           p_catatan: string
@@ -404,7 +536,22 @@ export type Database = {
         }
         Returns: string
       }
-      current_user_role: { Args: never; Returns: string }
+      current_user_role: { Args: Record<PropertyKey, never>; Returns: string }
+      daftar_usulan: {
+        Args: { p_limit?: number }
+        Returns: {
+          ejaan_a: number
+          ejaan_b: number
+          id: string
+          kunci_a: string
+          kunci_b: string
+          nama_a: string
+          nama_b: string
+          terjual_a: number
+          terjual_b: number
+          total_menunggu: number
+        }[]
+      }
       dashboard_summary: {
         Args: { p_from: string; p_to: string }
         Returns: {
@@ -414,8 +561,42 @@ export type Database = {
           unpaid_count: number
         }[]
       }
-      next_kode_pesanan: { Args: never; Returns: string }
-      security_posture: { Args: never; Returns: Json }
+      detail_barang: {
+        Args: { p_barang_id: string; p_kunci: string }
+        Returns: Json
+      }
+      jawab_usulan: {
+        Args: { p_id: string; p_jawaban: string }
+        Returns: undefined
+      }
+      keluarkan_ejaan: { Args: { p_kunci: string }; Returns: undefined }
+      kunci_barang: { Args: { p_nama: string }; Returns: string }
+      nama_standar: { Args: { p_kuncis: string[] }; Returns: string }
+      next_kode_pesanan: { Args: Record<PropertyKey, never>; Returns: string }
+      penjualan_barang: {
+        Args: {
+          p_cari?: string
+          p_from: string
+          p_limit?: number
+          p_offset?: number
+          p_to: string
+        }
+        Returns: {
+          barang_id: string
+          jumlah_pelanggan: number
+          jumlah_pesanan: number
+          kunci: string
+          nama: string
+          qty: number
+          qty_sebelumnya: number
+          total_baris: number
+        }[]
+      }
+      security_posture: { Args: Record<PropertyKey, never>; Returns: Json }
+      ubah_nama_barang: {
+        Args: { p_barang_id: string; p_nama: string }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never
@@ -434,12 +615,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -463,11 +644,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -488,11 +669,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -513,11 +694,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -530,11 +711,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
