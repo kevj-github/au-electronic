@@ -68,7 +68,7 @@ describe('pesanan-select — composed selects are unchanged by the refactor', ()
     expect(
       `*, pelanggan(*), ${itemsEmbed(true, DETAIL_ITEM_COLUMNS.owner)}, ${pembayaranEmbed('*')}`,
     ).toBe(
-      '*, pelanggan(*), items:item_pesanan_owner(id, nama_barang, qty, harga_satuan, subtotal, diambil_oleh_helper, dicek_oleh_owner, jumlah_diambil), pembayaran:pembayaran_owner(*)',
+      '*, pelanggan(*), items:item_pesanan_owner(id, nama_barang, qty, harga_satuan, subtotal, harga_otomatis, diambil_oleh_helper, dicek_oleh_owner, jumlah_diambil), pembayaran:pembayaran_owner(*)',
     )
   })
 

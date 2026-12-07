@@ -26,7 +26,9 @@ export interface CreatePesananInput {
   items: Array<{
     nama_barang: string
     qty: number
-    harga_satuan: number
+    // null = no price entered; the DB trigger fills a default from the
+    // customer's last paid price (and flags harga_otomatis).
+    harga_satuan: number | null
   }>
 }
 
@@ -222,7 +224,10 @@ export async function addItemToPesanan(pesananId: string, item: AddItemInput): P
       pesanan_id: pesananId,
       nama_barang: item.nama_barang,
       qty: item.qty,
-      harga_satuan: 0,
+      // NULL asks the DB trigger to fill the customer's last paid price (and set
+      // harga_otomatis). The column is NOT NULL with no default, so the generated
+      // Insert type demands a number; the trigger runs before the constraint.
+      harga_satuan: null as unknown as number,
       catatan_item: null,
     })
 

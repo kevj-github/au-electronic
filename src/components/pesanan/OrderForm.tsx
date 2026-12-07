@@ -140,7 +140,7 @@ export function OrderForm({ pelangganList, isOwner }: OrderFormProps) {
       items: items.map((i) => ({
         nama_barang: i.nama_barang,
         qty: parseIntOrZero(i.qty),
-        harga_satuan: parseIntOrZero(i.harga_satuan),
+        harga_satuan: i.harga_satuan === '' ? null : parseIntOrZero(i.harga_satuan),
       })),
     })
 

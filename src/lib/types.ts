@@ -76,6 +76,8 @@ export interface ItemPesananHelper {
 export interface ItemPesananOwner extends ItemPesananHelper {
   harga_satuan: number
   subtotal: number
+  /** True while the price is the DB-filled default; cleared by the DB when the price changes. */
+  harga_otomatis: boolean
 }
 
 /**

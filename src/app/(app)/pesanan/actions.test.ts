@@ -251,7 +251,7 @@ describe('helper-gated actions short-circuit on a rejected guard', () => {
     expect(ops).toHaveLength(0)
   })
 
-  it('addItemToPesanan always inserts harga_satuan 0 — helpers never set a price', async () => {
+  it('addItemToPesanan sends harga_satuan null so the DB can fill a default price', async () => {
     const { addItemToPesanan } = await actions()
 
     await addItemToPesanan('p1', { nama_barang: 'Kabel', qty: 4 })
@@ -259,7 +259,7 @@ describe('helper-gated actions short-circuit on a rejected guard', () => {
     expect(ops[0]).toMatchObject({
       table: 'item_pesanan',
       op: 'insert',
-      payload: { pesanan_id: 'p1', nama_barang: 'Kabel', qty: 4, harga_satuan: 0 },
+      payload: { pesanan_id: 'p1', nama_barang: 'Kabel', qty: 4, harga_satuan: null },
     })
   })
 })
@@ -380,6 +380,17 @@ describe('getInvoiceData', () => {
 })
 
 // ---- revalidation ----------------------------------------------------------
+
+describe('updateItemHarga writes only the price', () => {
+  it('updates { harga_satuan } and never harga_otomatis (the DB trigger clears it)', async () => {
+    const { updateItemHarga } = await actions()
+
+    await updateItemHarga('i1', 5000)
+
+    const update = ops.find((o) => o.op === 'update')
+    expect(update?.payload).toEqual({ harga_satuan: 5000 })
+  })
+})
 
 describe('revalidation targets', () => {
   it('updateItemHarga refreshes both the detail page and the list', async () => {
@@ -518,6 +529,22 @@ describe('createPesanan atomic RPC', () => {
     // The whole point: no separate parent insert that could be left behind.
     expect(ops).toHaveLength(0)
     expect(revalidatePath).toHaveBeenCalledWith('/pesanan')
+  })
+
+  it('passes a null price through to the RPC untouched', async () => {
+    const { createPesanan } = await actions()
+
+    await createPesanan({
+      ...valid,
+      items: [{ nama_barang: 'X', qty: 2, harga_satuan: null }],
+    })
+
+    expect(rpc).toHaveBeenCalledWith(
+      'create_pesanan_atomic',
+      expect.objectContaining({
+        p_items: [{ nama_barang: 'X', qty: 2, harga_satuan: null }],
+      })
+    )
   })
 
   it('passes the delivery date through when the owner set one', async () => {

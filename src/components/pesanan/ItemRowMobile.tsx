@@ -4,6 +4,7 @@ import type { RefObject } from 'react'
 import { Pencil, Trash2, X, Check } from 'lucide-react'
 import { ItemChecklistCheckbox } from './ItemChecklistCheckbox'
 import { HelperItemChecklist } from './HelperItemChecklist'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { formatRupiah, formatThousandsInput } from '@/lib/utils'
@@ -184,7 +185,12 @@ export function ItemRowMobile({
           {isOwner && (
             <div className="mt-2 pt-2 border-t space-y-1.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs text-muted-foreground">Harga Satuan</span>
+                <span className="flex items-center gap-1.5 min-w-0 text-xs text-muted-foreground">
+                  Harga Satuan
+                  {item.harga_otomatis && (
+                    <Badge variant="secondary" title="Harga diisi otomatis dari pesanan sebelumnya">otomatis</Badge>
+                  )}
+                </span>
                 {priceEditable ? (
                   <Input
                     type="text"

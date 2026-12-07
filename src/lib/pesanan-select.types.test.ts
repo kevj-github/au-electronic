@@ -81,6 +81,12 @@ describe('itemsEmbed enforces the rule at the call site', () => {
     expect(true).toBe(true)
   })
 
+  it('rejects harga_otomatis on the helper path', () => {
+    // @ts-expect-error helper selects must not request a priced column
+    itemsEmbed(false, 'id, harga_otomatis')
+    expect(true).toBe(true)
+  })
+
   it('rejects subtotal on the helper path', () => {
     // @ts-expect-error helper selects must not request a priced column
     itemsEmbed(false, 'subtotal')
