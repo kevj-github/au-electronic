@@ -54,6 +54,7 @@ export async function judgePairs(
   client: Anthropic,
   pairs: KandidatPair[],
   onUsage?: (usage: JudgeUsage) => void,
+  signal?: AbortSignal,
 ): Promise<Verdict[]> {
   if (pairs.length === 0) return []
 
@@ -73,7 +74,7 @@ export async function judgePairs(
         content: JSON.stringify(pairs.map(({ pair_id, a, b }) => ({ pair_id, a, b }))),
       },
     ],
-  })
+  }, { signal })
 
   if (response.usage) onUsage?.(response.usage)
 

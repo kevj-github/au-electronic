@@ -16,9 +16,10 @@ export async function runUsulanJob(deps: {
   supabase: SupabaseClient<Database>
   anthropic: Anthropic
   limit: number
+  signal?: AbortSignal
   log?: (msg: string) => void
 }): Promise<UsulanJobResult> {
-  const { supabase, anthropic, limit } = deps
+  const { supabase, anthropic, limit, signal } = deps
   const log = deps.log ?? (() => {})
   const result: UsulanJobResult = { candidates: 0, judged: 0, inserted: 0, failedChunks: 0 }
 
@@ -29,13 +30,16 @@ export async function runUsulanJob(deps: {
   log(`candidates: ${candidates.length}`)
 
   for (let i = 0; i < candidates.length; i += CHUNK_SIZE) {
+    signal?.throwIfAborted()
     const chunk = candidates.slice(i, i + CHUNK_SIZE)
     const byId = new Map(chunk.map((c, idx) => [String(idx), c]))
     const pairs: KandidatPair[] = chunk.map((c, idx) => ({ pair_id: String(idx), a: c.kunci_a, b: c.kunci_b }))
 
     try {
-      const verdicts = await judgePairs(anthropic, pairs, (u) =>
-        log(`chunk ${i / CHUNK_SIZE + 1} usage: in=${u.input_tokens} out=${u.output_tokens}`),
+      const verdicts = await judgePairs(
+        anthropic, pairs,
+        (u) => log(`chunk ${i / CHUNK_SIZE + 1} usage: in=${u.input_tokens} out=${u.output_tokens}`),
+        signal,
       )
       result.judged += verdicts.length
 
@@ -63,6 +67,7 @@ export async function runUsulanJob(deps: {
       if (insErr) throw new Error(insErr.message)
       result.inserted += ins?.length ?? 0
     } catch (e) {
+      signal?.throwIfAborted()
       // Retrying the remaining chunks with a bad key cannot help: abort the run.
       if (e instanceof Anthropic.AuthenticationError) throw e
       result.failedChunks++

@@ -17,6 +17,8 @@ export async function runScheduledUsulanJob(metadata: { executionId: string }): 
     supabase: createAdminClient(),
     anthropic: new Anthropic(),
     limit: pairsPerRun(),
+    // Leave time for the last database write and HTTP response before Vercel stops the function.
+    signal: AbortSignal.timeout(270_000),
     log: console.log,
   })
   console.log(`usulan-kemiripan: execution ${metadata.executionId} result ${JSON.stringify(result)}`)

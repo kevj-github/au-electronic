@@ -74,6 +74,18 @@ describe('runUsulanJob', () => {
     expect(r.inserted).toBe(70)
   })
 
+  it('cancels the active Claude request and stops before the next chunk at the deadline', async () => {
+    const controller = new AbortController()
+    const s = setup(120, () => {
+      controller.abort(new Error('deadline'))
+      throw new Error('request cancelled')
+    })
+    await expect(runUsulanJob({ ...s, limit: 300, signal: controller.signal })).rejects.toThrow('deadline')
+    expect(s.create).toHaveBeenCalledTimes(1)
+    expect(s.create).toHaveBeenCalledWith(expect.anything(), { signal: controller.signal })
+    expect(s.upsert).not.toHaveBeenCalled()
+  })
+
   it('aborts the run on an AuthenticationError', async () => {
     const s = setup(120, () => {
       throw new Anthropic.AuthenticationError(401, { error: { message: 'bad key' } }, 'bad key', new Headers())
