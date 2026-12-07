@@ -516,6 +516,15 @@ export type Database = {
       }
     }
     Functions: {
+      cari_kandidat_kemiripan: {
+        Args: { p_limit?: number }
+        Returns: {
+          kunci_a: string
+          kunci_b: string
+          prioritas: number
+          skor: number
+        }[]
+      }
       clear_all_pelanggan: { Args: Record<PropertyKey, never>; Returns: number }
       create_pesanan_atomic: {
         Args: {
@@ -526,15 +535,6 @@ export type Database = {
           p_tanggal_pengiriman: string
         }
         Returns: string
-      }
-      cari_kandidat_kemiripan: {
-        Args: { p_limit?: number }
-        Returns: {
-          kunci_a: string
-          kunci_b: string
-          skor: number
-          prioritas: number
-        }[]
       }
       current_user_role: { Args: Record<PropertyKey, never>; Returns: string }
       daftar_usulan: {

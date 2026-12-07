@@ -14,7 +14,10 @@ const anthropic = new Anthropic()
 const limit = Number(process.env.USULAN_PAIRS_PER_RUN ?? 300)
 
 runUsulanJob({ supabase, anthropic, limit, log: console.log })
-  .then((result) => console.log(result))
+  .then((result) => {
+    console.log(result)
+    if (result.failedChunks > 0) process.exit(1)
+  })
   .catch((e) => {
     console.error(e)
     process.exit(1)

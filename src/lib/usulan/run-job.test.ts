@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import type Anthropic from '@anthropic-ai/sdk'
+import Anthropic from '@anthropic-ai/sdk'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/lib/database.types'
 import { runUsulanJob } from './run-job'
@@ -72,5 +72,22 @@ describe('runUsulanJob', () => {
     const r = await runUsulanJob({ supabase: s.supabase, anthropic: s.anthropic, limit: 300 })
     expect(r.failedChunks).toBe(1)
     expect(r.inserted).toBe(70)
+  })
+
+  it('aborts the run on an AuthenticationError', async () => {
+    const s = setup(120, () => {
+      throw new Anthropic.AuthenticationError(401, { error: { message: 'bad key' } }, 'bad key', new Headers())
+    })
+    await expect(runUsulanJob({ supabase: s.supabase, anthropic: s.anthropic, limit: 300 })).rejects.toBeInstanceOf(
+      Anthropic.AuthenticationError,
+    )
+    expect(s.create).toHaveBeenCalledTimes(1)
+    expect(s.upsert).not.toHaveBeenCalled()
+  })
+
+  it('counts a refused chunk as failed and inserts nothing for it', async () => {
+    const s = setup(3, () => ({ stop_reason: 'refusal', content: [] }))
+    const r = await runUsulanJob({ supabase: s.supabase, anthropic: s.anthropic, limit: 5 })
+    expect(r).toEqual({ candidates: 3, judged: 0, inserted: 0, failedChunks: 1 })
   })
 })

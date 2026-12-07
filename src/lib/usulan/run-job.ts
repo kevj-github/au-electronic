@@ -1,4 +1,4 @@
-import type Anthropic from '@anthropic-ai/sdk'
+import Anthropic from '@anthropic-ai/sdk'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/lib/database.types'
 import { judgePairs, type KandidatPair } from './judge'
@@ -63,6 +63,8 @@ export async function runUsulanJob(deps: {
       if (insErr) throw new Error(insErr.message)
       result.inserted += ins?.length ?? 0
     } catch (e) {
+      // Retrying the remaining chunks with a bad key cannot help: abort the run.
+      if (e instanceof Anthropic.AuthenticationError) throw e
       result.failedChunks++
       log(`chunk ${i / CHUNK_SIZE + 1} failed: ${e instanceof Error ? e.message : String(e)}`)
     }

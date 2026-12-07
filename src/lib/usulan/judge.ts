@@ -46,9 +46,9 @@ export type JudgeUsage = { input_tokens: number; output_tokens: number }
 
 /**
  * Asks Claude whether each pair of names is the same item. Only names are
- * sent. Returns only verdicts whose pair_id was in the input; a refusal or an
- * unparseable reply yields []. API errors (Anthropic.APIError) propagate so
- * the caller can skip the chunk; the SDK has already retried what it can.
+ * sent. Returns only verdicts whose pair_id was in the input. Throws on API
+ * errors (the SDK has already retried what it can), on a refusal or
+ * max_tokens stop, and on a missing/unparseable reply.
  */
 export async function judgePairs(
   client: Anthropic,
@@ -76,19 +76,27 @@ export async function judgePairs(
   })
 
   if (response.usage) onUsage?.(response.usage)
-  if (response.stop_reason === 'refusal') return []
+
+  // A refusal, truncation or malformed reply must not look like an empty
+  // success: throw so the caller counts the chunk as failed and logs why.
+  if (response.stop_reason !== 'end_turn') {
+    const category = (response as { stop_details?: { category?: string | null } | null }).stop_details?.category
+    throw new Error(
+      `judgePairs: stop_reason=${response.stop_reason}${category ? ` category=${category}` : ''}`,
+    )
+  }
 
   const text = response.content.find((b) => b.type === 'text')
-  if (!text || text.type !== 'text') return []
+  if (!text || text.type !== 'text') throw new Error('judgePairs: reply has no text block')
 
   let parsed: unknown
   try {
     parsed = JSON.parse(text.text)
   } catch {
-    return []
+    throw new Error('judgePairs: reply is not valid JSON')
   }
   const hasil = (parsed as { hasil?: unknown })?.hasil
-  if (!Array.isArray(hasil)) return []
+  if (!Array.isArray(hasil)) throw new Error('judgePairs: reply has no "hasil" array')
 
   const known = new Set(pairs.map((p) => p.pair_id))
   const seen = new Set<string>()

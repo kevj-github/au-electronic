@@ -27,14 +27,26 @@ describe('judgePairs', () => {
     expect(await judgePairs(client, pairs)).toEqual([{ pair_id: '0', putusan: 'sama', alasan: 'x' }])
   })
 
-  it('returns [] on refusal without reading content', async () => {
-    const { client } = clientWith({ stop_reason: 'refusal', usage: { input_tokens: 1, output_tokens: 0 }, content: [] })
-    expect(await judgePairs(client, pairs)).toEqual([])
+  it('throws on refusal and never reads the content', async () => {
+    const { client } = clientWith({
+      stop_reason: 'refusal',
+      stop_details: { type: 'refusal', category: 'cyber' },
+      usage: { input_tokens: 1, output_tokens: 0 },
+      content: [{ type: 'text', text: JSON.stringify({ hasil: [{ pair_id: '0', putusan: 'sama', alasan: 'x' }] }) }],
+    })
+    await expect(judgePairs(client, pairs)).rejects.toThrow(/refusal.*cyber/)
   })
 
-  it('returns [] on unparseable text', async () => {
-    const { client } = clientWith({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'nope' }] })
-    expect(await judgePairs(client, pairs)).toEqual([])
+  it('throws on max_tokens', async () => {
+    const { client } = clientWith({ stop_reason: 'max_tokens', content: [{ type: 'text', text: '{"hasil":[' }] })
+    await expect(judgePairs(client, pairs)).rejects.toThrow(/max_tokens/)
+  })
+
+  it('throws on unparseable text or a missing hasil array', async () => {
+    const bad = (text: string) =>
+      clientWith({ stop_reason: 'end_turn', content: [{ type: 'text', text }] }).client
+    await expect(judgePairs(bad('nope'), pairs)).rejects.toThrow(/not valid JSON/)
+    await expect(judgePairs(bad('{}'), pairs)).rejects.toThrow(/hasil/)
   })
 
   it('sends only pair_id/a/b, with the fallback beta and low effort', async () => {
