@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useRouter } from 'next/navigation'
+import { resolvePeriod } from '@/app/(app)/dashboard/barang/period'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 
@@ -14,18 +15,33 @@ interface Props {
   /** Resolved period actually shown (URL values or the defaults). */
   from: string
   to: string
+  search: string
   defaultFrom: string
   defaultTo: string
 }
 
-export function PenjualanFilter({ from: activeFrom, to: activeTo, defaultFrom, defaultTo }: Props) {
+export function PenjualanFilter({ from: activeFrom, to: activeTo, search, defaultFrom, defaultTo }: Props) {
   const router = useRouter()
-  const params = useSearchParams()
   const [from, setFrom] = useState(activeFrom)
   const [to, setTo] = useState(activeTo)
-  const [q, setQ] = useState(params.get('q') ?? '')
+  const [q, setQ] = useState(search)
+  const [previousPeriod, setPreviousPeriod] = useState({ from: activeFrom, to: activeTo })
+  const [previousSearch, setPreviousSearch] = useState(search)
+
+  if (activeFrom !== previousPeriod.from || activeTo !== previousPeriod.to) {
+    setPreviousPeriod({ from: activeFrom, to: activeTo })
+    setFrom(activeFrom)
+    setTo(activeTo)
+  }
+  if (search !== previousSearch) {
+    setPreviousSearch(search)
+    setQ(search)
+  }
 
   function apply(nextFrom: string, nextTo: string, nextQ: string) {
+    const period = resolvePeriod(nextFrom, nextTo, defaultFrom, defaultTo)
+    setFrom(period.from)
+    setTo(period.to)
     const p = new URLSearchParams()
     // A cleared date input means "default": drop it from the URL.
     if (nextFrom) p.set('from', nextFrom)
@@ -46,7 +62,9 @@ export function PenjualanFilter({ from: activeFrom, to: activeTo, defaultFrom, d
       <form
         onSubmit={(e) => {
           e.preventDefault()
-          apply(from, to, q)
+          const nextSearch = q.trim()
+          setQ(nextSearch)
+          apply(from, to, nextSearch)
         }}
         className="flex gap-2"
       >
@@ -68,7 +86,9 @@ export function PenjualanFilter({ from: activeFrom, to: activeTo, defaultFrom, d
           type="date"
           value={from}
           onChange={(e) => setFrom(e.target.value)}
-          onBlur={(e) => apply(e.target.value, to, q)}
+          onBlur={(e) => {
+            if (e.target.value !== activeFrom) apply(e.target.value, to, search)
+          }}
           className="h-8 w-36 text-sm"
           aria-label="Dari tanggal"
         />
@@ -77,7 +97,9 @@ export function PenjualanFilter({ from: activeFrom, to: activeTo, defaultFrom, d
           type="date"
           value={to}
           onChange={(e) => setTo(e.target.value)}
-          onBlur={(e) => apply(from, e.target.value, q)}
+          onBlur={(e) => {
+            if (e.target.value !== activeTo) apply(from, e.target.value, search)
+          }}
           className="h-8 w-36 text-sm"
           aria-label="Sampai tanggal"
         />

@@ -16,7 +16,7 @@ declare
   v_state  text;
   v_c uuid; v_d uuid; v_e uuid; v_f uuid; v_g uuid;
   v_h1 uuid; v_n uuid; v_e1 uuid; v_e2 uuid; v_en uuid; v_f1 uuid; v_fn uuid;
-  v_dn uuid; v_w uuid; v_gn uuid; v_new uuid; v_item uuid;
+  v_dn uuid; v_w uuid; v_gn uuid; v_jh uuid; v_new uuid; v_item uuid;
   v_harga numeric; v_oto boolean;
 begin
   -- The default-price trigger is disabled on live by design; the Task 2
@@ -213,10 +213,14 @@ begin
   assert v_harga = 0 and not v_oto, format('(i) walk-in: got %s / %s', v_harga, v_oto);
 
   -- (j) RPC: JSON null and '' both mean "no price given"
+  insert into public.pesanan(kode_pesanan, pelanggan_id, status, dibuat_oleh, created_at)
+    values ('__T2_JH', v_g, 'selesai', v_owner, now() - interval '10 days') returning id into v_jh;
+  insert into public.item_pesanan(pesanan_id, nama_barang, qty, harga_satuan)
+    values (v_jh, '__t2 rpc', 1, 3500);
   set local role authenticated;
-  v_new := public.create_pesanan_atomic(v_c, null, null, null,
-    '[{"nama_barang":"kapasitor 1,5 uf ktk kbl","qty":"1","harga_satuan":null},
-      {"nama_barang":"kapasitor 1,5 uf ktk kbl","qty":"2","harga_satuan":""}]'::jsonb);
+  v_new := public.create_pesanan_atomic(v_g, null, null, null,
+    '[{"nama_barang":"__t2 rpc","qty":"1","harga_satuan":null},
+      {"nama_barang":"__t2 rpc","qty":"2","harga_satuan":""}]'::jsonb);
   reset role;
   select count(*) into v_count from public.item_pesanan
    where pesanan_id = v_new and harga_satuan = 3500 and harga_otomatis;
@@ -466,6 +470,20 @@ begin
       (t8_o5, '__t8 solo', 4, 0),
       (t8_o4, 'zz8 dropped', 6, 0);      -- sold only in the previous period
 
+    with batas_pesanan as (
+      insert into public.pesanan(kode_pesanan, pelanggan_id, status, dibuat_oleh, created_at)
+        values
+          ('__T8_B1', t8_x, 'selesai', v_owner, '2020-01-01 23:59:59.999999+07'),
+          ('__T8_B2', t8_x, 'selesai', v_owner, '2020-01-02 00:00:00+07'),
+          ('__T8_B3', t8_y, 'selesai', v_owner, '2020-01-02 23:59:59.999999+07'),
+          ('__T8_B4', t8_y, 'selesai', v_owner, '2020-01-03 00:00:00+07'),
+          ('__T8_B5', t8_y, 'selesai', v_owner, '2020-01-03 23:59:59.999999+07'),
+          ('__T8_B6', t8_y, 'selesai', v_owner, '2020-01-04 00:00:00+07')
+      returning id
+    )
+    insert into public.item_pesanan(pesanan_id, nama_barang, qty, harga_satuan)
+      select id, 'zz8 batas', 1, 0 from batas_pesanan;
+
     insert into public.barang(nama) values ('__t8 Kabel') returning id into t8_b;
     insert into public.alias_barang(kunci, barang_id, dibuat_oleh) values
       ('__t8 kabel a', t8_b, v_owner), ('__t8 kabel b', t8_b, v_owner);
@@ -496,6 +514,12 @@ begin
     select * into r from public.penjualan_barang('2020-01-01', '2020-01-31', 'zz8 dropped');
     assert r.kunci = 'zz8 dropped' and r.qty = 0 and r.qty_sebelumnya = 6
        and r.jumlah_pesanan = 0, 'penjualan: previous-only item appears with qty 0';
+
+    select * into r from public.penjualan_barang(
+      '2020-01-03 00:00:00+07', '2020-01-03 23:59:59.999999+07', 'zz8 batas'
+    );
+    assert r.qty = 2 and r.qty_sebelumnya = 2,
+      format('penjualan: Jakarta whole-day boundaries, got %s/%s', r.qty, r.qty_sebelumnya);
 
     -- literal % in the search
     select count(*), max(total_baris) into n, tb

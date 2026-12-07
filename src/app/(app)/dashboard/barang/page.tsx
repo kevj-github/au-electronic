@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getCurrentUser } from '@/lib/supabase/request-cache'
 import { PenjualanBarangList } from '@/components/barang/PenjualanBarangList'
 import { PenjualanFilter } from '@/components/barang/PenjualanFilter'
-import { parsePage, resolvePeriod } from './period'
+import { currentJakartaMonth, jakartaPeriodBounds, parsePage, readSearchParam, resolvePeriod } from './period'
 
 export const metadata: Metadata = { title: 'Penjualan Barang' }
 
@@ -14,28 +14,25 @@ const PAGE_SIZE = 50
 export default async function PenjualanBarangPage({
   searchParams,
 }: {
-  searchParams: Promise<{ from?: string; to?: string; q?: string; page?: string }>
+  searchParams: Promise<Partial<Record<'from' | 'to' | 'q' | 'page', string | string[]>>>
 }) {
   const user = await getCurrentUser()
   if (!user) redirect('/login')
   if (user.role !== 'owner') redirect('/pesanan')
 
   const supabase = await createClient()
-  const { from, to, q, page: pageParam } = await searchParams
+  const params = await searchParams
+  const from = readSearchParam(params.from)
+  const to = readSearchParam(params.to)
+  const cari = readSearchParam(params.q)?.trim() || undefined
 
-  // Same default period and bounds as /dashboard: this month, whole days.
-  const now = new Date()
-  const defaultFrom = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10)
-  const defaultTo = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().slice(0, 10)
-  // Invalid/empty dates fall back to the defaults; from > to is swapped.
+  const { from: defaultFrom, to: defaultTo } = currentJakartaMonth(new Date())
   const { from: filterFrom, to: filterTo } = resolvePeriod(from, to, defaultFrom, defaultTo)
 
-  const page = parsePage(pageParam)
-  const cari = q?.trim() || undefined
+  const page = parsePage(readSearchParam(params.page))
 
   const { data, error } = await supabase.rpc('penjualan_barang', {
-    p_from: `${filterFrom}T00:00:00`,
-    p_to: `${filterTo}T23:59:59`,
+    ...jakartaPeriodBounds(filterFrom, filterTo),
     p_cari: cari,
     p_limit: PAGE_SIZE,
     p_offset: (page - 1) * PAGE_SIZE,
@@ -76,6 +73,7 @@ export default async function PenjualanBarangPage({
         </Link>
       </div>
       <PenjualanFilter
+        search={cari ?? ''}
         from={filterFrom}
         to={filterTo}
         defaultFrom={defaultFrom}
