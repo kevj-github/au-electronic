@@ -52,16 +52,17 @@ export default async function DashboardPage({
   const fromTs = `${filterFrom}T00:00:00`
   const toTs = `${filterTo}T23:59:59`
 
-  const [{ data: summaryRows }, { data: unpaidRefs }, { data: usulanRows }] = await Promise.all([
-    supabase.rpc('dashboard_summary', { p_from: fromTs, p_to: toTs }),
-    supabase
-      .from('pesanan_unpaid_owner')
-      .select('id')
-      .order('created_at', { ascending: true })
-      .limit(PIUTANG_LIST_LIMIT)
-      .returns<{ id: string }[]>(),
-    supabase.rpc('daftar_usulan', { p_limit: 5 }),
-  ])
+  const [{ data: summaryRows }, { data: unpaidRefs }, { data: usulanRows, error: usulanError }] =
+    await Promise.all([
+      supabase.rpc('dashboard_summary', { p_from: fromTs, p_to: toTs }),
+      supabase
+        .from('pesanan_unpaid_owner')
+        .select('id')
+        .order('created_at', { ascending: true })
+        .limit(PIUTANG_LIST_LIMIT)
+        .returns<{ id: string }[]>(),
+      supabase.rpc('daftar_usulan', { p_limit: 5 }),
+    ])
 
   // Postgres numeric/bigint arrive as strings over PostgREST — coerce, don't
   // concatenate. Falling back to 0 keeps the tiles rendering if the RPC errors.
@@ -88,6 +89,7 @@ export default async function DashboardPage({
   const piutangRows = toOrderRows(piutangPesanan ?? [], true)
   const piutangTruncated = unpaidCount > piutangRows.length
 
+  if (usulanError) console.error('daftar_usulan failed:', usulanError.message)
   const usulan = usulanRows ?? []
   const usulanTotal = Number(usulan[0]?.total_menunggu ?? 0)
 
@@ -153,7 +155,11 @@ export default async function DashboardPage({
         )}
       </div>
 
-      <UsulanKemiripanSection usulan={usulan} total={usulanTotal} />
+      <UsulanKemiripanSection
+        usulan={usulan}
+        total={usulanTotal}
+        gagal={Boolean(usulanError)}
+      />
     </div>
   )
 }
