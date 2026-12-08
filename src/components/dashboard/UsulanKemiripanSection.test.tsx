@@ -102,4 +102,12 @@ describe('UsulanKemiripanSection', () => {
     const { container } = render(<UsulanKemiripanSection usulan={[]} total={0} />)
     expect(container.firstChild).toBeNull()
   })
+
+  it('says the queue could not be loaded instead of disappearing', () => {
+    render(<UsulanKemiripanSection usulan={[]} total={0} gagal />)
+    expect(screen.getByText('Barang yang mungkin sama')).toBeTruthy()
+    expect(screen.getByRole('alert').textContent).toBe(
+      'Gagal memuat pertanyaan. Muat ulang halaman.',
+    )
+  })
 })

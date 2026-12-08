@@ -38,6 +38,10 @@ interface Posture {
     string,
     { rechecks_owner: boolean; security_invoker: boolean; client_grants: string[] }
   >
+  definer_functions: Record<
+    string,
+    { security_definer: boolean; rechecks_owner: boolean; client_grants: string[] }
+  >
   realtime_tables: string[]
 }
 
@@ -151,6 +155,25 @@ describe('the owner-gated views', () => {
     // The views run as their owner, so an INSERT through an auto-updatable one
     // skips RLS on the base table. Supabase's default grants include writes.
     expect(posture.owner_views[view].client_grants).toEqual(['authenticated:SELECT'])
+  })
+})
+
+describe('the owner-gated definer function', () => {
+  it('daftar_usulan runs as definer, so its lookups can use the kunci_barang indexes', () => {
+    // As invoker, RLS keeps Postgres off those indexes and the call hits the
+    // 8s statement timeout, which silently emptied the dashboard queue.
+    expect(posture.definer_functions.daftar_usulan.security_definer).toBe(true)
+  })
+
+  it('daftar_usulan re-checks the owner role itself', () => {
+    // It bypasses RLS, so this check is all that stops a helper reading it.
+    expect(posture.definer_functions.daftar_usulan.rechecks_owner).toBe(true)
+  })
+
+  it('daftar_usulan is executable by authenticated, not anon or public', () => {
+    expect(posture.definer_functions.daftar_usulan.client_grants).toEqual([
+      'authenticated:EXECUTE',
+    ])
   })
 })
 

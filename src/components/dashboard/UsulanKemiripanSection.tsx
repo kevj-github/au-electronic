@@ -18,12 +18,32 @@ function Kandidat({ nama, ejaan, terjual }: { nama: string; ejaan: number; terju
   )
 }
 
-export function UsulanKemiripanSection({ usulan, total }: { usulan: UsulanRow[]; total: number }) {
+export function UsulanKemiripanSection({
+  usulan,
+  total,
+  gagal = false,
+}: {
+  usulan: UsulanRow[]
+  total: number
+  /** The queue could not be read, which must not look like an empty queue. */
+  gagal?: boolean
+}) {
   // Rows leave the list the moment they are answered or skipped; a failed
   // answer puts its row back and shows the error inside that card.
   const [hidden, setHidden] = useState<Set<string>>(new Set())
   const [errors, setErrors] = useState<Record<string, string>>({})
   const inFlight = useRef<Set<string>>(new Set())
+
+  if (gagal) {
+    return (
+      <section>
+        <h3 className="font-medium">Barang yang mungkin sama</h3>
+        <p role="alert" className="text-sm text-red-600">
+          Gagal memuat pertanyaan. Muat ulang halaman.
+        </p>
+      </section>
+    )
+  }
 
   if (total === 0) return null
 
