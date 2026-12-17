@@ -11,7 +11,7 @@ import { OrderList } from '@/components/pesanan/OrderList'
 // module, not from the `'use client'` OrderList.
 import { toOrderRows, type PesananWithRelations } from '@/components/pesanan/order-row'
 import { Button } from '@/components/ui/button'
-import { itemsEmbed, pembayaranEmbed } from '@/lib/pesanan-select'
+import { itemsEmbed, ownerOrderListSelect } from '@/lib/pesanan-select'
 
 /**
  * Upper bound on how many orders this page hydrates. PostgREST silently caps a
@@ -43,7 +43,7 @@ export default async function PesananPage() {
   // per-role selects in `[id]/page.tsx`.
   // Embed sources come from lib/pesanan-select — see the rules encoded there.
   const select = isOwner
-    ? `*, pelanggan(nama, alamat), ${itemsEmbed(true, 'subtotal, diambil_oleh_helper')}, ${pembayaranEmbed('jumlah')}`
+    ? ownerOrderListSelect('pelanggan')
     : `id, kode_pesanan, nama_pelanggan, status, created_at, pelanggan(nama, alamat), ${itemsEmbed(false, 'diambil_oleh_helper')}`
 
   // `count: 'exact'` returns the true number of matching rows regardless of the
@@ -93,7 +93,7 @@ export default async function PesananPage() {
           </Link>
         )}
       </div>
-      <OrderList rows={rows} isOwner={isOwner} />
+      <OrderList rows={rows} isOwner={isOwner} truncated={listTruncated} />
     </div>
   )
 }

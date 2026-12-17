@@ -9,6 +9,9 @@ import { FilterBar } from '@/components/ui/filter-bar'
 import { OrderRowCard, OrderRowTableRow } from './OrderListRow'
 import { useSearchable } from '@/hooks/use-searchable'
 import { usePagedList } from '@/hooks/use-paged-list'
+import { useFullSearch } from '@/hooks/use-full-search'
+import { FullSearchPrompt } from '@/components/ui/full-search-prompt'
+import { searchAllPesanan } from '@/app/(app)/pesanan/search-actions'
 import type { StatusPesanan } from '@/lib/types'
 // Types only — erased at compile time, so importing them from the server-safe
 // module does not drag it into the client bundle. The functions that live there
@@ -29,6 +32,11 @@ export type {
 interface OrderListProps {
   rows: OrderRow[]
   isOwner: boolean
+  /**
+   * `rows` is only the newest part of all orders, so offer a full search. Leave
+   * unset for a list that is a subset by design (the dashboard's unpaid orders).
+   */
+  truncated?: boolean
 }
 
 const statusOptions: Array<{ value: StatusPesanan | 'semua'; label: string }> =
@@ -41,7 +49,7 @@ const statusOptions: Array<{ value: StatusPesanan | 'semua'; label: string }> =
 
 const PAGE_SIZE = 10
 
-export function OrderList({ rows, isOwner }: OrderListProps) {
+export function OrderList({ rows, isOwner, truncated = false }: OrderListProps) {
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState<StatusPesanan | 'semua'>(
     isOwner ? 'diproses' : 'semua',
@@ -91,12 +99,23 @@ export function OrderList({ rows, isOwner }: OrderListProps) {
       .map(({ item }) => item)
   }, [searchable, createdAtByRow, query, status, dateFrom, dateTo])
 
+  const filterKey = JSON.stringify([query, status, dateFrom, dateTo])
+  const fullSearch = useFullSearch<OrderRow>(filterKey, rows, () =>
+    searchAllPesanan({
+      query,
+      status,
+      createdFrom: dateFrom ? startOfDay(parseISO(dateFrom)).toISOString() : null,
+      createdTo: dateTo ? endOfDay(parseISO(dateTo)).toISOString() : null,
+    }),
+  )
+  const results = fullSearch.rows ?? filtered
+
   // The row views are already derived (server-side, in `toOrderRows`), so
   // pagination is just the page slice.
   const { totalPages, pageRows, page, setPage } = usePagedList(
-    filtered,
+    results,
     PAGE_SIZE,
-    JSON.stringify([query, status, dateFrom, dateTo]),
+    `${filterKey}:${fullSearch.rows ? 'all' : 'loaded'}`,
   )
 
   if (rows.length === 0) {
@@ -148,7 +167,11 @@ export function OrderList({ rows, isOwner }: OrderListProps) {
         </>
       )}
 
-      {filtered.length === 0 ? (
+      {truncated && isOwner && query.trim() !== '' && (
+        <FullSearchPrompt noun="pesanan" loadedCount={rows.length} search={fullSearch} />
+      )}
+
+      {results.length === 0 ? (
         <EmptyState message="Tidak ada pesanan yang cocok. Coba kata kunci lain atau ubah filter." />
       ) : (
         <>

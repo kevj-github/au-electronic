@@ -117,3 +117,12 @@ export function itemsEmbed(isOwner: boolean, columns: string): string {
 export function pembayaranEmbed(columns: string): string {
   return `pembayaran:${PEMBAYARAN_SOURCE}(${columns})`
 }
+
+/**
+ * The owner's order-list select, shared by /pesanan and its full-table search
+ * so both return the same shape. `pelanggan!inner` is for filtering on the
+ * customer's own columns, which drops orders with no linked customer.
+ */
+export function ownerOrderListSelect(pelanggan: 'pelanggan' | 'pelanggan!inner'): string {
+  return `*, ${pelanggan}(nama, alamat), ${itemsEmbed(true, 'subtotal, diambil_oleh_helper')}, ${pembayaranEmbed('jumlah')}`
+}

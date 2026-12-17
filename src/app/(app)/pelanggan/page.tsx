@@ -32,6 +32,8 @@ export default async function PelangganPage() {
   if (!user) redirect('/login')
   if (user.role !== 'owner') redirect('/pesanan')
 
+  const listTruncated = (pelangganCount ?? 0) > (pelangganList?.length ?? 0)
+
   return (
     <div className="space-y-4">
       <RealtimeRefresh table="pelanggan" />
@@ -40,7 +42,7 @@ export default async function PelangganPage() {
           <h2 className="text-lg font-semibold">Pelanggan</h2>
           <p className="text-sm text-muted-foreground">
             {pelangganCount ?? pelangganList?.length ?? 0} pelanggan terdaftar
-            {(pelangganCount ?? 0) > (pelangganList?.length ?? 0) &&
+            {listTruncated &&
               ` — menampilkan ${pelangganList?.length ?? 0}`}
           </p>
         </div>
@@ -48,7 +50,7 @@ export default async function PelangganPage() {
           <Button>+ Tambah Pelanggan</Button>
         </Link>
       </div>
-      <PelangganList pelangganList={pelangganList ?? []} />
+      <PelangganList pelangganList={pelangganList ?? []} truncated={listTruncated} />
     </div>
   )
 }
