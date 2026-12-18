@@ -47,7 +47,10 @@ export function ItemsSection({ pesananId, items, isOwner, isLocked, priceEditabl
         .map((i) => [i.id, i.harga_satuan && i.harga_satuan > 0 ? String(i.harga_satuan) : ''])
     )
   )
-  const [savingPriceId, setSavingPriceId] = useState<string | null>(null)
+  // A Set, not a single id: with one id, starting (or finishing) a second row's
+  // save cleared the first row's flag while its request was still in flight,
+  // re-enabling that field early and allowing overlapping saves of one price.
+  const [savingPriceIds, setSavingPriceIds] = useState<Set<string>>(() => new Set())
 
   // Resync pattern (see ItemChecklistCheckbox / HelperItemChecklist): drop the
   // local override for any item whose server-revalidated harga_satuan has
@@ -101,10 +104,14 @@ export function ItemsSection({ pesananId, items, isOwner, isLocked, priceEditabl
   async function savePrice(item: SectionItem) {
     const value = numPrice(item, prices)
     if (value === (item.harga_satuan ?? 0)) return
-    setSavingPriceId(item.id)
+    setSavingPriceIds((prev) => new Set(prev).add(item.id))
     setError(null)
     const result = await updateItemHarga(item.id, value)
-    setSavingPriceId(null)
+    setSavingPriceIds((prev) => {
+      const next = new Set(prev)
+      next.delete(item.id)
+      return next
+    })
     if (result?.error) { setError(result.error); return }
     router.refresh()
   }
@@ -195,7 +202,7 @@ export function ItemsSection({ pesananId, items, isOwner, isLocked, priceEditabl
             rawPriceValue={rawPrice(item, prices)}
             numPriceValue={numPrice(item, prices)}
             subtotalValue={subtotalOf(item, prices)}
-            isSavingPrice={savingPriceId === item.id}
+            isSavingPrice={savingPriceIds.has(item.id)}
             onPriceChange={(value) => setPrice(item.id, value)}
             onPriceBlur={() => savePrice(item)}
           />
@@ -265,7 +272,7 @@ export function ItemsSection({ pesananId, items, isOwner, isLocked, priceEditabl
                 rawPriceValue={rawPrice(item, prices)}
                 numPriceValue={numPrice(item, prices)}
                 subtotalValue={subtotalOf(item, prices)}
-                isSavingPrice={savingPriceId === item.id}
+                isSavingPrice={savingPriceIds.has(item.id)}
                 onPriceChange={(value) => setPrice(item.id, value)}
                 onPriceBlur={() => savePrice(item)}
               />
