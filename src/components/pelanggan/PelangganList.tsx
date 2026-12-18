@@ -10,10 +10,15 @@ import { FilterBar } from '@/components/ui/filter-bar'
 import { DeletePelangganButton } from './DeletePelangganButton'
 import { useSearchable } from '@/hooks/use-searchable'
 import { usePagedList } from '@/hooks/use-paged-list'
+import { useFullSearch } from '@/hooks/use-full-search'
+import { FullSearchPrompt } from '@/components/ui/full-search-prompt'
+import { searchAllPelanggan } from '@/app/(app)/pelanggan/search-actions'
 import type { Pelanggan, TipePelanggan } from '@/lib/types'
 
 interface PelangganListProps {
   pelangganList: Pelanggan[]
+  /** `pelangganList` is only part of all customers, so offer a full search. */
+  truncated?: boolean
 }
 
 const PAGE_SIZE = 10
@@ -24,7 +29,7 @@ const tipeOptions: Array<{ value: TipePelanggan | 'semua'; label: string }> = [
   { value: 'grosir', label: 'Grosir' },
 ]
 
-export function PelangganList({ pelangganList }: PelangganListProps) {
+export function PelangganList({ pelangganList, truncated = false }: PelangganListProps) {
   const [query, setQuery] = useState('')
   const [tipe, setTipe] = useState<TipePelanggan | 'semua'>('semua')
 
@@ -45,12 +50,18 @@ export function PelangganList({ pelangganList }: PelangganListProps) {
       .map(({ item }) => item)
   }, [searchable, query, tipe])
 
+  const filterKey = JSON.stringify([query, tipe])
+  const fullSearch = useFullSearch<Pelanggan>(filterKey, pelangganList, () =>
+    searchAllPelanggan(query, tipe),
+  )
+  const results = fullSearch.rows ?? filtered
+
   const {
     totalPages,
     pageRows: paged,
     page,
     setPage,
-  } = usePagedList(filtered, PAGE_SIZE, JSON.stringify([query, tipe]))
+  } = usePagedList(results, PAGE_SIZE, `${filterKey}:${fullSearch.rows ? 'all' : 'loaded'}`)
 
   if (pelangganList.length === 0) {
     return (
@@ -69,7 +80,11 @@ export function PelangganList({ pelangganList }: PelangganListProps) {
         selectOptions={tipeOptions}
       />
 
-      {filtered.length === 0 ? (
+      {truncated && query.trim() !== '' && (
+        <FullSearchPrompt noun="pelanggan" loadedCount={pelangganList.length} search={fullSearch} />
+      )}
+
+      {results.length === 0 ? (
         <EmptyState message="Tidak ada pelanggan yang cocok. Coba kata kunci lain atau ubah filter." />
       ) : (
         <>
