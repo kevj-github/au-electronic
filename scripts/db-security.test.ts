@@ -158,22 +158,23 @@ describe('the owner-gated views', () => {
   })
 })
 
-describe('the owner-gated definer function', () => {
-  it('daftar_usulan runs as definer, so its lookups can use the kunci_barang indexes', () => {
+describe('the owner-gated definer functions', () => {
+  const DEFINER_FUNCTIONS = ['daftar_usulan', 'detail_barang', 'penjualan_barang'] as const
+
+  it.each(DEFINER_FUNCTIONS)('%s runs as definer, so its lookups can use the kunci_barang indexes', (fn) => {
     // As invoker, RLS keeps Postgres off those indexes and the call hits the
-    // 8s statement timeout, which silently emptied the dashboard queue.
-    expect(posture.definer_functions.daftar_usulan.security_definer).toBe(true)
+    // 8s statement timeout: daftar_usulan silently emptied the dashboard
+    // queue, detail_barang sent busy items to the error page.
+    expect(posture.definer_functions[fn]?.security_definer).toBe(true)
   })
 
-  it('daftar_usulan re-checks the owner role itself', () => {
+  it.each(DEFINER_FUNCTIONS)('%s re-checks the owner role itself', (fn) => {
     // It bypasses RLS, so this check is all that stops a helper reading it.
-    expect(posture.definer_functions.daftar_usulan.rechecks_owner).toBe(true)
+    expect(posture.definer_functions[fn]?.rechecks_owner).toBe(true)
   })
 
-  it('daftar_usulan is executable by authenticated, not anon or public', () => {
-    expect(posture.definer_functions.daftar_usulan.client_grants).toEqual([
-      'authenticated:EXECUTE',
-    ])
+  it.each(DEFINER_FUNCTIONS)('%s is executable by authenticated, not anon or public', (fn) => {
+    expect(posture.definer_functions[fn]?.client_grants).toEqual(['authenticated:EXECUTE'])
   })
 })
 
