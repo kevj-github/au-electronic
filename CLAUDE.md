@@ -28,6 +28,7 @@ npm run types:check # Fails if database.types.ts has drifted from the live schem
 - Keep the owner-only tables `barang`, `alias_barang` and `usulan_kemiripan` outside the Realtime publication.
 - Keep the Vercel schedule name `usulan-kemiripan` stable across deployments.
 - Use `public.kunci_barang(text)` whenever comparing item names. It defines the shared key for default pricing, grouping, suggestions and sales reports.
+- Make every owner-only RPC that filters `item_pesanan` by `kunci_barang(...)` `SECURITY DEFINER`, keep its `current_user_role() is distinct from 'owner'` guard, and add it to `security_posture()`'s `definer_functions` and `DEFINER_FUNCTIONS` in `scripts/db-security.test.ts`. As invoker, RLS keeps Postgres off the `kunci_barang` index (`kunci_barang` isn't leakproof), and the call hits the 8s statement timeout once the table grows. See `docs/issues/2026-12-21-detail-barang-statement-timeout.md`.
 
 ## Environment
 
