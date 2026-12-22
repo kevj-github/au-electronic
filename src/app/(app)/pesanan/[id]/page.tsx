@@ -1,25 +1,19 @@
 import { notFound, redirect } from 'next/navigation'
 import Link from 'next/link'
-import { AlertTriangle, Check } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { format } from 'date-fns'
 import { id as idLocale } from 'date-fns/locale'
 import { createClient } from '@/lib/supabase/server'
 import { getCurrentUser, getPesananLocked } from '@/lib/supabase/request-cache'
 import { RealtimeRefresh } from '@/components/realtime/RealtimeRefresh'
-import { TanggalPengirimanEditor } from '@/components/pesanan/TanggalPengirimanEditor'
-import { PengirimanEditor } from '@/components/pesanan/PengirimanEditor'
-import { CollyEditor } from '@/components/pesanan/CollyEditor'
-import { StatusBadge } from '@/components/pesanan/StatusBadge'
-import { StatusTransitionButtons } from '@/components/pesanan/StatusTransitionButtons'
-import { DocumentButtons } from '@/components/pesanan/DocumentButtons'
 import { PaymentModal } from '@/components/pesanan/PaymentModal'
 import { DeletePaymentButton } from '@/components/pesanan/DeletePaymentButton'
 import { ItemsSection } from '@/components/pesanan/ItemsSection'
+import { OrderHead } from '@/components/pesanan/OrderHead'
 import { ResetChecklistButton } from '@/components/pesanan/ResetChecklistButton'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { SectionTitle } from '@/components/ui/page-header'
-import { Field, MetaList, Panel, PanelHead, PanelLabel, PanelRule } from '@/components/ui/panel'
+import { MetaList, Panel, PanelHead, PanelLabel, PanelRule } from '@/components/ui/panel'
 import { buildInvoiceData, type InvoiceData } from '@/lib/invoice-data'
 import { DETAIL_ITEM_COLUMNS, itemsEmbed, pembayaranEmbed } from '@/lib/pesanan-select'
 import { formatRupiah, hitungSaldo } from '@/lib/utils'
@@ -180,84 +174,19 @@ export default async function PesananDetailPage({
     <div className="flex flex-col gap-6">
       <RealtimeRefresh table="pesanan" filter={{ column: 'id', value: pesanan.id }} />
 
-      {/* Header — see `.order-head` in globals.css for the responsive grid. */}
-      <section className="order-head" aria-label="Ringkasan pesanan">
-        <div data-area="title">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="font-mono text-heading-page font-bold tracking-tight wrap-anywhere">
-              {pesanan.kode_pesanan}
-            </h1>
-            <StatusBadge status={pesanan.status} />
-          </div>
-          <p className="mt-1 text-muted-foreground">{tanggalPesanan}</p>
-        </div>
-
-        {/* Tablet/phone: the customer card replaces the order code. */}
-        <Panel data-area="customer" aria-label="Pelanggan">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <PanelLabel>Pelanggan</PanelLabel>
-            <StatusBadge status={pesanan.status} />
-          </div>
-          <h1 className="text-heading-section font-medium">{namaPelanggan}</h1>
-          <p className="text-muted-foreground">
-            <span className="font-mono">{pesanan.kode_pesanan}</span> · {tanggalPesanan}
-          </p>
-          <MetaList items={pelangganMeta} />
-        </Panel>
-
-        {isOwner && (
-          <div data-area="shipping" className="flex flex-wrap gap-4">
-            <Field label="Tgl. Pengiriman" data-field="date">
-              <TanggalPengirimanEditor
-                pesananId={pesanan.id}
-                initialValue={pesanan.tanggal_pengiriman}
-                locked={statusLocked}
-              />
-            </Field>
-            <Field label="Pengiriman" data-field="ship">
-              <PengirimanEditor
-                pesananId={pesanan.id}
-                initialValue={pesanan.pengiriman}
-                locked={statusLocked}
-              />
-            </Field>
-            <Field label="Colly" data-field="colly" className="w-field-narrow">
-              <CollyEditor pesananId={pesanan.id} initialValue={pesanan.colly} locked={statusLocked} />
-            </Field>
-          </div>
-        )}
-
-        {isOwner && (belumDicekCount > 0 || hargaBelumDiisiCount > 0) && (
-          <div data-area="warn" className="flex flex-wrap gap-2" role="status">
-            {belumDicekCount > 0 && (
-              <Badge variant="warning">
-                <AlertTriangle />
-                {belumDicekCount} item belum dicek.
-              </Badge>
-            )}
-            {hargaBelumDiisiCount > 0 && (
-              <Badge variant="warning">
-                <AlertTriangle />
-                Ada {hargaBelumDiisiCount} item yang harga satuannya belum diisi.
-              </Badge>
-            )}
-          </div>
-        )}
-
-        {isOwner && (
-          <div
-            data-area="actions"
-            className="flex flex-wrap items-center gap-x-3 gap-y-2 [&>button]:max-sm:flex-[1_1_var(--size-field-basis)]"
-          >
-            {invoiceData && <DocumentButtons pesananId={pesanan.id} data={invoiceData} />}
-            <StatusTransitionButtons
-              pesananId={pesanan.id}
-              nextStatuses={nextStatuses}
-              statusLabel={statusLabel}
-            />
-          </div>
-        )}
-      </section>
+      <OrderHead
+        pesanan={pesanan}
+        namaPelanggan={namaPelanggan}
+        tanggalPesanan={tanggalPesanan}
+        pelangganMeta={pelangganMeta}
+        isOwner={isOwner}
+        statusLocked={statusLocked}
+        belumDicekCount={belumDicekCount}
+        hargaBelumDiisiCount={hargaBelumDiisiCount}
+        invoiceData={invoiceData}
+        nextStatuses={nextStatuses}
+        statusLabel={statusLabel}
+      />
 
       <div className="grid items-start gap-6 wide:grid-cols-[minmax(0,1fr)_var(--size-side-column)]">
         {/* Line items */}
