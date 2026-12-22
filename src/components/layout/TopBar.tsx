@@ -9,9 +9,10 @@ interface TopBarProps {
 }
 
 /**
- * Brand bar. Deliberately not sticky: per the brief it scrolls away, so it only
- * shows at the very top and lists get the whole screen. On tablet/phone (and
- * any touch screen) it leaves room on the left for the fixed menu button.
+ * Brand bar. On desktop it scrolls away, per the brief, so lists get the whole
+ * screen. On tablet/phone (and any touch screen) the menu button is fixed at
+ * the top-left, so there the bar is sticky: the button always sits on the bar
+ * instead of floating over scrolled content.
  */
 export function TopBar({ title }: TopBarProps) {
   const router = useRouter()
@@ -24,7 +25,7 @@ export function TopBar({ title }: TopBarProps) {
   }
 
   return (
-    <header className="flex h-topbar items-center justify-between gap-2 border-b border-border bg-background px-6 max-tablet:pr-4 max-tablet:pl-[calc(var(--space-6)+var(--size-control-height))] pointer-coarse:pl-[calc(var(--space-6)+var(--size-control-height))]">
+    <header className="flex h-topbar max-tablet:sticky max-tablet:top-0 max-tablet:z-20 pointer-coarse:sticky pointer-coarse:top-0 pointer-coarse:z-20 items-center justify-between gap-2 border-b border-border bg-background px-6 max-tablet:pr-4 max-tablet:pl-[calc(var(--space-6)+var(--size-control-height))] pointer-coarse:pl-[calc(var(--space-6)+var(--size-control-height))]">
       <span className="font-semibold tracking-tight text-primary">{title}</span>
       <Button variant="ghost" size="sm" onClick={handleLogout}>
         Keluar

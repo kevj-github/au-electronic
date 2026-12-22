@@ -215,11 +215,19 @@
 
   /*
    * Order detail header (brief: "Pesanan Details Page").
-   *   wide+   : [title | shipping fields] / [warnings | actions]
-   *   < wide  : the customer card takes the title's place (it then carries the
-   *             status badge and date), and the side column's copy is hidden
-   *   < tablet: one column; Colly and the warning share a row
-   * Children opt in with data-area / data-field.
+   *   wide+          : [title    | shipping]
+   *                    [warnings | actions ]
+   *   tablet – wide  : [customer | shipping]
+   *                    [customer | actions ]
+   *                    [warnings           ]
+   *   < tablet       : one column — customer, Tgl + Colly side by side,
+   *                    Pengiriman, warnings, then a two-up grid of actions
+   * Below wide the customer card takes the title's place (it carries the
+   * status badge and date) and the side column's copy is hidden.
+   *
+   * Children opt in with data-area / data-field. The areas must stay free of
+   * layout utilities: these rules sit in the components layer, so a `flex`
+   * on an area would beat the `display` toggles below.
    */
   .order-head {
     display: grid;
@@ -232,60 +240,116 @@
     padding-bottom: var(--space-6);
     border-bottom: var(--border-width-hairline) solid var(--color-border-default);
   }
+  /* Helper view: no shipping fields or actions, so no right-hand column. */
+  .order-head:not(:has(> [data-area="shipping"])) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "title"
+      "warn";
+  }
+  .order-head > [data-area] {
+    min-width: 0;
+  }
   .order-head > [data-area="title"],
   .order-head > [data-area="customer"] {
     grid-area: title;
-    min-width: 0;
   }
   .order-head > [data-area="customer"] {
     display: none;
   }
   .order-head > [data-area="shipping"] {
     grid-area: shipping;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+  }
+  .order-head [data-field="ship"] {
+    flex: 1 1 var(--size-field-basis);
+  }
+  .order-head [data-field="colly"] {
+    width: var(--size-field-narrow);
   }
   .order-head > [data-area="warn"] {
     grid-area: warn;
-    justify-self: start;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
     align-self: center;
   }
   .order-head > [data-area="actions"] {
     grid-area: actions;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
   }
+  /* Inline error lines from the document/status buttons take a row of their own. */
+  .order-head > [data-area="actions"] > :not(button) {
+    flex-basis: 100%;
+  }
+
   @variant max-wide {
     .order-head {
-      align-items: stretch;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-rows: auto 1fr auto;
+      grid-template-areas:
+        "title shipping"
+        "title actions"
+        "warn warn";
+      align-items: start;
+    }
+    .order-head:not(:has(> [data-area="shipping"])) {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto;
+      grid-template-areas:
+        "title"
+        "warn";
     }
     .order-head > [data-area="title"] {
       display: none;
     }
     .order-head > [data-area="customer"] {
-      display: flex;
+      display: block;
+      align-self: stretch;
+    }
+    .order-head > [data-area="customer"] > * {
+      height: 100%;
     }
   }
+
   @variant max-tablet {
-    .order-head {
-      grid-template-columns: auto minmax(0, 1fr);
+    .order-head,
+    .order-head:not(:has(> [data-area="shipping"])) {
+      grid-template-columns: minmax(0, 1fr) var(--size-field-narrow);
+      grid-template-rows: none;
       grid-template-areas:
         "title title"
-        "date date"
+        "date colly"
         "ship ship"
-        "colly warn"
+        "warn warn"
         "actions actions";
+      gap: var(--space-4);
     }
     .order-head > [data-area="shipping"] {
       display: contents;
     }
     .order-head [data-field="date"] {
       grid-area: date;
+      min-width: 0;
     }
     .order-head [data-field="ship"] {
       grid-area: ship;
     }
     .order-head [data-field="colly"] {
       grid-area: colly;
+      width: auto;
     }
-    .order-head > [data-area="warn"] {
-      align-self: end;
+    .order-head > [data-area="actions"] {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .order-head > [data-area="actions"] > :not(button) {
+      grid-column: 1 / -1;
     }
   }
 
