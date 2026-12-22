@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react'
 import { Button } from '@/components/ui/button'
+import { MessageScreen } from '@/components/ui/message-screen'
 
 /**
  * Error boundary for the authenticated app routes. Server Components here
@@ -26,17 +27,12 @@ export default function AppError({
   }, [error])
 
   return (
-    <div className="flex flex-col items-center justify-center gap-4 py-16 px-4 text-center">
-      <h2 className="text-lg font-semibold">Terjadi kesalahan</h2>
-      <p className="text-muted-foreground max-w-md text-sm">
-        Data gagal dimuat. Periksa koneksi internet Anda, lalu coba lagi.
-      </p>
-      {error.digest && (
-        <p className="text-muted-foreground font-mono text-xs">
-          Kode: {error.digest}
-        </p>
-      )}
-      <Button onClick={() => unstable_retry()}>Coba Lagi</Button>
-    </div>
+    <MessageScreen
+      headingLevel="h2"
+      title="Terjadi kesalahan"
+      description="Data gagal dimuat. Periksa koneksi internet Anda, lalu coba lagi."
+      detail={error.digest ? `Kode: ${error.digest}` : undefined}
+      actions={<Button onClick={() => unstable_retry()}>Coba Lagi</Button>}
+    />
   )
 }

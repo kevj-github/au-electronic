@@ -2,6 +2,7 @@
 
 import { deleteHelper } from '@/app/(app)/pengaturan/actions'
 import { ConfirmDeleteButton } from '@/components/ConfirmDeleteButton'
+import { Button } from '@/components/ui/button'
 
 interface DeleteHelperButtonProps {
   userId: string
@@ -11,10 +12,7 @@ export function DeleteHelperButton({ userId }: DeleteHelperButtonProps) {
   return (
     <ConfirmDeleteButton
       renderTrigger={
-        <button
-          type="button"
-          className="text-xs text-red-400 hover:text-red-600 disabled:opacity-50"
-        />
+        <Button type="button" variant="ghost" size="sm" className="text-danger hover:bg-danger-subtle hover:text-danger" />
       }
       triggerLabel="Hapus"
       title="Hapus akun helper ini?"

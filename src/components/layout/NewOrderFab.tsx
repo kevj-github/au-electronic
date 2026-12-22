@@ -10,6 +10,11 @@ interface NewOrderFabProps {
   pesananLocked: boolean
 }
 
+// Brief: 56px pill, primary, floating glow — the glow is dropped below the
+// `wide` breakpoint, where the FAB sits over denser stacked content.
+const fabClass =
+  'fixed right-4 bottom-4 z-20 inline-flex h-control-lg items-center gap-3 rounded-pill px-6 font-medium sm:right-6 sm:bottom-6'
+
 export function NewOrderFab({ role, pesananLocked }: NewOrderFabProps) {
   const pathname = usePathname()
   if (pathname === '/pesanan/baru' || pathname === '/pesanan') return null
@@ -20,10 +25,10 @@ export function NewOrderFab({ role, pesananLocked }: NewOrderFabProps) {
     return (
       <div
         title="Pembuatan pesanan baru sedang dikunci oleh pemilik"
-        className="fixed bottom-6 right-6 z-20 flex items-center gap-2 rounded-full bg-muted text-muted-foreground pl-4 pr-5 py-3 shadow-lg cursor-not-allowed select-none"
+        className={`${fabClass} cursor-not-allowed bg-badge-neutral text-muted-foreground select-none`}
       >
-        <Lock className="size-5" />
-        <span className="text-sm font-medium">Pesanan Baru</span>
+        <Lock className="size-icon" />
+        Pesanan Baru
       </div>
     )
   }
@@ -31,10 +36,10 @@ export function NewOrderFab({ role, pesananLocked }: NewOrderFabProps) {
   return (
     <Link
       href="/pesanan/baru"
-      className="fixed bottom-6 right-6 z-20 flex items-center gap-2 rounded-full bg-primary text-primary-foreground pl-4 pr-5 py-3 shadow-lg hover:opacity-90 transition-opacity"
+      className={`${fabClass} bg-primary text-primary-foreground shadow-floating transition-colors hover:bg-primary-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring max-wide:shadow-none`}
     >
-      <Plus className="size-5" />
-      <span className="text-sm font-medium">Pesanan Baru</span>
+      <Plus className="size-icon" />
+      Pesanan Baru
     </Link>
   )
 }

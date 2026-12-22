@@ -7,9 +7,9 @@ const labelMap: Record<StatusPesanan, string> = {
   dibatalkan: 'Dibatalkan',
 }
 
-const variantMap: Record<StatusPesanan, 'default' | 'secondary' | 'destructive' | 'outline'> = {
+const variantMap: Record<StatusPesanan, 'default' | 'success' | 'destructive'> = {
   diproses: 'default',
-  selesai: 'secondary',
+  selesai: 'success',
   dibatalkan: 'destructive',
 }
 

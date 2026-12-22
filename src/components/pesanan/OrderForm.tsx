@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Plus } from 'lucide-react'
 import { createPesanan } from '@/app/(app)/pesanan/actions'
-import { OrderLineItem, OrderLineItemCard, type LineItem } from './OrderLineItem'
+import { OrderLineItem, type LineItem } from './OrderLineItem'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -20,6 +20,10 @@ import {
 } from '@/components/ui/alert-dialog'
 import { formatRupiah, parseIntOrZero } from '@/lib/utils'
 import type { Pelanggan } from '@/lib/types'
+import { NativeSelect } from '@/components/ui/native-select'
+import { Panel, PanelLabel } from '@/components/ui/panel'
+import { SectionTitle } from '@/components/ui/page-header'
+import { Table, TableBody, TableCard, TableHead, TableHeader } from '@/components/ui/table'
 
 interface OrderFormProps {
   pelangganList: Pelanggan[]
@@ -168,20 +172,19 @@ export function OrderForm({ pelangganList, isOwner }: OrderFormProps) {
 
   return (
     <>
-      <form onSubmit={handleSubmit} className="space-y-6 max-w-3xl">
+      <form onSubmit={handleSubmit} className="max-w-4xl space-y-6">
         {/* Pelanggan */}
-        <div className="space-y-3">
-          <h3 className="font-medium">Pelanggan</h3>
+        <Panel>
+          <PanelLabel>Pelanggan</PanelLabel>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Pilih dari daftar</Label>
-              <select
+              <NativeSelect
                 value={pelangganId}
                 onChange={(e) => {
                   setPelangganId(e.target.value)
                   if (e.target.value) setNamaPelanggan('')
                 }}
-                className="w-full border rounded-md px-3 py-2 text-sm"
               >
                 <option value="">— Pilih pelanggan —</option>
                 {pelangganList.map((p) => (
@@ -191,7 +194,7 @@ export function OrderForm({ pelangganList, isOwner }: OrderFormProps) {
                     {p.tipe === 'grosir' ? 'Grosir' : 'Retail'})
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
             <div className="space-y-2">
               <Label>Atau ketik nama langsung</Label>
@@ -217,7 +220,7 @@ export function OrderForm({ pelangganList, isOwner }: OrderFormProps) {
                 />
 
                 {showSuggestions && pelangganSuggestions.length > 0 && (
-                  <div className="absolute z-20 mt-1 w-full rounded-md border bg-background shadow-md">
+                  <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-control border border-border bg-popover shadow-floating">
                     <ul className="max-h-56 overflow-auto py-1">
                       {pelangganSuggestions.map((p) => (
                         <li key={p.id}>
@@ -229,11 +232,11 @@ export function OrderForm({ pelangganList, isOwner }: OrderFormProps) {
                               setNamaPelanggan('')
                               setShowSuggestions(false)
                             }}
-                            className="w-full px-3 py-2 text-left text-sm hover:bg-muted"
+                            className="w-full px-3 py-2 text-left hover:bg-surface-subtle focus-visible:bg-surface-subtle"
                           >
                             <span className="block">{p.nama}</span>
                             {p.alamat && (
-                              <span className="block text-xs text-muted-foreground">
+                              <span className="block text-caption text-muted-foreground">
                                 {p.alamat}
                               </span>
                             )}
@@ -246,83 +249,57 @@ export function OrderForm({ pelangganList, isOwner }: OrderFormProps) {
               </div>
             </div>
           </div>
-        </div>
+        </Panel>
 
         {/* Line items */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="font-medium">Barang</h3>
-            <Button type="button" variant="outline" size="sm" onClick={addItem}>
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <SectionTitle>Barang</SectionTitle>
+            <Button type="button" variant="outline" onClick={addItem}>
               <Plus className="size-4" />
               Tambah Barang
             </Button>
           </div>
 
           {items.length > 0 && (
-            <>
-              {/* Mobile: card layout */}
-              <div className="sm:hidden space-y-2">
-                {items.map((item) => (
-                  <OrderLineItemCard
-                    key={item.id}
-                    item={item}
-                    isOwner={isOwner}
-                    onChange={updateItem}
-                    onRemove={removeItem}
-                    autoFocus={item.id === lastAddedId}
-                  />
-                ))}
-                <div className="text-right text-sm font-medium pr-1">
-                  Total:{' '}
-                  <span className="font-mono font-semibold">{formatRupiah(grandTotal)}</span>
-                </div>
+            <TableCard>
+              <Table head="caps">
+                <TableHeader>
+                  <tr>
+                    <TableHead className="w-input-qty">Qty</TableHead>
+                    <TableHead>Nama Barang</TableHead>
+                    <TableHead align="end">Harga Satuan</TableHead>
+                    <TableHead align="end">Subtotal</TableHead>
+                    <TableHead align="end"><span className="sr-only">Aksi</span></TableHead>
+                  </tr>
+                </TableHeader>
+                <TableBody>
+                  {items.map((item) => (
+                    <OrderLineItem
+                      key={item.id}
+                      item={item}
+                      isOwner={isOwner}
+                      onChange={updateItem}
+                      onRemove={removeItem}
+                      autoFocus={item.id === lastAddedId}
+                    />
+                  ))}
+                </TableBody>
+              </Table>
+              <div className="flex items-baseline justify-between gap-3 border-t border-border bg-surface-subtle p-4">
+                <span className="font-medium">Total</span>
+                <span className="font-mono font-semibold">{formatRupiah(grandTotal)}</span>
               </div>
-
-              {/* Desktop: table */}
-              <div className="hidden sm:block overflow-x-auto">
-                <table className="w-full text-sm border rounded-lg overflow-hidden min-w-[560px]">
-                  <thead className="bg-gray-50 border-b">
-                    <tr>
-                      <th className="text-right px-3 py-2 font-medium w-24">Qty</th>
-                      <th className="text-left px-3 py-2 font-medium">Nama Barang</th>
-                      <th className="text-right px-3 py-2 font-medium">Harga Satuan</th>
-                      <th className="text-right px-3 py-2 font-medium">Subtotal</th>
-                      <th />
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {items.map((item) => (
-                      <OrderLineItem
-                        key={item.id}
-                        item={item}
-                        isOwner={isOwner}
-                        onChange={updateItem}
-                        onRemove={removeItem}
-                        autoFocus={item.id === lastAddedId}
-                      />
-                    ))}
-                  </tbody>
-                  <tfoot className="bg-gray-50 border-t">
-                    <tr>
-                      <td colSpan={3} className="px-3 py-2 text-right font-medium">
-                        Total
-                      </td>
-                      <td className="px-3 py-2 text-right font-mono font-semibold">
-                        {formatRupiah(grandTotal)}
-                      </td>
-                      <td />
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>
-            </>
+            </TableCard>
           )}
 
           {items.length === 0 && (
             <EmptyState message='Belum ada barang. Klik "Tambah Barang" untuk menambahkan.' />
           )}
-        </div>
+        </section>
 
+        <Panel>
+          <PanelLabel>Detail</PanelLabel>
         {/* Catatan */}
         <div className="space-y-2">
           <Label htmlFor="catatan">Catatan (opsional)</Label>
@@ -343,15 +320,16 @@ export function OrderForm({ pelangganList, isOwner }: OrderFormProps) {
               type="date"
               value={tanggalPengiriman}
               onChange={(e) => setTanggalPengiriman(e.target.value)}
-              className="w-48"
+              className="sm:w-auto"
             />
           </div>
         )}
+        </Panel>
 
-        {error && <p className="text-sm text-red-500">{error}</p>}
+        {error && <p role="alert" className="text-danger">{error}</p>}
 
         <div className="space-y-1.5">
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2 [&>*]:max-sm:flex-1">
             <Button
               type="submit"
               disabled={loading || !canSubmit}
@@ -363,7 +341,7 @@ export function OrderForm({ pelangganList, isOwner }: OrderFormProps) {
             </Button>
           </div>
           {!loading && isDirty && disabledReason && (
-            <p className="text-sm text-muted-foreground">{disabledReason}</p>
+            <p className="text-muted-foreground">{disabledReason}</p>
           )}
         </div>
       </form>

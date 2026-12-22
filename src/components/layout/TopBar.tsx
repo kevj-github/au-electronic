@@ -1,16 +1,19 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { Menu } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
 
 interface TopBarProps {
   title: string
-  onMenuClick: () => void
 }
 
-export function TopBar({ title, onMenuClick }: TopBarProps) {
+/**
+ * Brand bar. Deliberately not sticky: per the brief it scrolls away, so it only
+ * shows at the very top and lists get the whole screen. On tablet/phone (and
+ * any touch screen) it leaves room on the left for the fixed menu button.
+ */
+export function TopBar({ title }: TopBarProps) {
   const router = useRouter()
 
   async function handleLogout() {
@@ -21,18 +24,8 @@ export function TopBar({ title, onMenuClick }: TopBarProps) {
   }
 
   return (
-    <header className="h-14 border-b bg-white flex items-center justify-between px-4 gap-2">
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={onMenuClick}
-          className="md:hidden p-1.5 -ml-1.5 text-slate-600 hover:text-slate-900"
-          aria-label="Buka menu"
-        >
-          <Menu className="size-5" />
-        </button>
-        <h1 className="text-sm font-medium text-slate-700">{title}</h1>
-      </div>
+    <header className="flex h-topbar items-center justify-between gap-2 border-b border-border bg-background px-6 max-tablet:pr-4 max-tablet:pl-[calc(var(--space-6)+var(--size-control-height))] pointer-coarse:pl-[calc(var(--space-6)+var(--size-control-height))]">
+      <span className="font-semibold tracking-tight text-primary">{title}</span>
       <Button variant="ghost" size="sm" onClick={handleLogout}>
         Keluar
       </Button>

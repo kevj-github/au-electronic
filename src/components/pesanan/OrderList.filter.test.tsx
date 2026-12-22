@@ -44,16 +44,18 @@ function row(
 }
 
 /**
- * Order codes currently rendered in the desktop table. When nothing matches the
- * component swaps the table for an empty-state message, so a missing table
- * means zero results rather than a broken query.
+ * Order codes currently rendered in the table, read from each row link's
+ * accessible name ("Buka pesanan <kode>, <nama>") — the visible link text is
+ * the customer name. When nothing matches the component swaps the table for an
+ * empty-state message, so a missing table means zero results rather than a
+ * broken query.
  */
 function visibleCodes() {
   const table = document.querySelector('table')
   if (!table) return []
   return within(table)
-    .queryAllByRole('link')
-    .map((a) => a.textContent)
+    .queryAllByRole('link', { name: /^Buka pesanan / })
+    .map((a) => a.getAttribute('aria-label')?.match(/^Buka pesanan (\S+),/)?.[1])
     .filter(Boolean)
 }
 

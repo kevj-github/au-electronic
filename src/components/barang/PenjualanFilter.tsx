@@ -74,14 +74,14 @@ export function PenjualanFilter({ from: activeFrom, to: activeTo, search, defaul
           onChange={(e) => setQ(e.target.value)}
           placeholder="Cari nama barang..."
           aria-label="Cari barang"
-          className="h-9 flex-1 sm:max-w-sm"
+          className="flex-1 sm:max-w-sm"
         />
-        <Button type="submit" size="sm" className="h-9">
+        <Button type="submit">
           Cari
         </Button>
       </form>
       <div className="flex items-center gap-2 flex-wrap">
-        <span className="text-sm text-muted-foreground">Periode:</span>
+        <span className="text-caption text-muted-foreground">Periode:</span>
         <Input
           type="date"
           value={from}
@@ -89,10 +89,10 @@ export function PenjualanFilter({ from: activeFrom, to: activeTo, search, defaul
           onBlur={(e) => {
             if (e.target.value !== activeFrom) apply(e.target.value, to, search)
           }}
-          className="h-8 w-36 text-sm"
+          className="sm:w-auto"
           aria-label="Dari tanggal"
         />
-        <span className="text-sm text-muted-foreground">—</span>
+        <span aria-hidden="true" className="text-muted-foreground max-sm:hidden">—</span>
         <Input
           type="date"
           value={to}
@@ -100,11 +100,11 @@ export function PenjualanFilter({ from: activeFrom, to: activeTo, search, defaul
           onBlur={(e) => {
             if (e.target.value !== activeTo) apply(from, e.target.value, search)
           }}
-          className="h-8 w-36 text-sm"
+          className="sm:w-auto"
           aria-label="Sampai tanggal"
         />
         {(from !== defaultFrom || to !== defaultTo || q) && (
-          <Button variant="ghost" size="sm" onClick={reset} className="h-8 text-xs">
+          <Button type="button" variant="ghost" size="sm" onClick={reset}>
             Reset
           </Button>
         )}

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { updateColly } from '@/app/(app)/pesanan/actions'
+import { controlClassName } from '@/components/ui/control'
 
 interface CollyEditorProps {
   pesananId: string
@@ -59,10 +60,10 @@ export function CollyEditor({ pesananId, initialValue, locked }: CollyEditorProp
         onBlur={handleBlur}
         disabled={saving || locked}
         placeholder="mis. 3"
-        className="border rounded-md px-2 py-1 text-sm h-8 w-20 disabled:opacity-50"
+        className={controlClassName}
         aria-label="Colly"
       />
-      {error && <span className="text-xs text-red-500">{error}</span>}
+      {error && <span role="alert" className="text-xs text-danger">{error}</span>}
     </>
   )
 }

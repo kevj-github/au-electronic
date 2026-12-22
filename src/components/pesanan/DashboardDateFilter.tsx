@@ -29,28 +29,28 @@ export function DashboardDateFilter() {
 
   return (
     <div className="flex items-center gap-2 flex-wrap">
-      <span className="text-sm text-muted-foreground">Periode:</span>
+      <span className="text-caption text-muted-foreground">Periode:</span>
       <div className="flex items-center gap-2 flex-wrap">
         <Input
           type="date"
           value={from}
           onChange={(e) => setFrom(e.target.value)}
           onBlur={(e) => apply(e.target.value, to)}
-          className="h-8 w-36 text-sm"
+          className="sm:w-auto"
           aria-label="Dari tanggal"
         />
-        <span className="text-sm text-muted-foreground">—</span>
+        <span aria-hidden="true" className="text-muted-foreground max-sm:hidden">—</span>
         <Input
           type="date"
           value={to}
           onChange={(e) => setTo(e.target.value)}
           onBlur={(e) => apply(from, e.target.value)}
-          className="h-8 w-36 text-sm"
+          className="sm:w-auto"
           aria-label="Sampai tanggal"
         />
       </div>
       {(from || to) && (
-        <Button variant="ghost" size="sm" onClick={reset} className="h-8 text-xs">
+        <Button type="button" variant="ghost" size="sm" onClick={reset}>
           Reset
         </Button>
       )}

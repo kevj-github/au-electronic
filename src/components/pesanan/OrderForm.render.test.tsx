@@ -4,15 +4,11 @@ import userEvent from '@testing-library/user-event'
 import { OrderForm } from './OrderForm'
 
 /**
- * Mirrors `ItemsSection.render.test.tsx`: `OrderForm`'s mobile card list used to
- * inline each line item's markup directly in `.map()` instead of routing through
- * a memoised component (the desktop `hidden sm:block` table already used the
- * memoised `OrderLineItem`). Both layouts are always mounted, so one keystroke
- * in a mobile row re-rendered every other mobile row too. `OrderLineItemCard`
- * fixes this; this test counts `Input` renders per row (via its item-scoped
- * `aria-label`) to catch a regression back to the inline, unmemoised shape.
- * Queries are scoped to the mobile (`sm:hidden`) container since the desktop
- * table renders the same item data with overlapping labels alongside it.
+ * Mirrors `ItemsSection.render.test.tsx`: every line item routes through the
+ * memoised `OrderLineItem`, so one keystroke in a row must not re-render the
+ * other rows. The line items live in one responsive table (restacked into cards
+ * on mobile by CSS), and this test counts `Input` renders per row (via its
+ * item-scoped `aria-label`) to catch a regression to an unmemoised row.
  */
 
 const inputRenders: Record<string, number> = {}
@@ -46,8 +42,8 @@ beforeEach(() => {
   for (const key of Object.keys(inputRenders)) delete inputRenders[key]
 })
 
-describe('OrderForm mobile card re-render cost', () => {
-  it('typing in one row does not re-render another row on mobile', async () => {
+describe('OrderForm line item re-render cost', () => {
+  it('typing in one row does not re-render another row', async () => {
     const user = userEvent.setup()
     const { container } = render(<OrderForm pelangganList={[]} isOwner />)
 
@@ -55,7 +51,7 @@ describe('OrderForm mobile card re-render cost', () => {
     await user.click(addBtn)
     await user.click(addBtn)
 
-    const mobile = within(container.querySelector('.sm\\:hidden.space-y-2') as HTMLElement)
+    const mobile = within(container.querySelector('table') as HTMLElement)
 
     const [firstNama, secondNama] = mobile.getAllByPlaceholderText('Nama barang...')
     await user.type(firstNama, 'A')
@@ -78,7 +74,7 @@ describe('OrderForm price submission', () => {
     const { container } = render(<OrderForm pelangganList={[]} isOwner />)
     await user.type(screen.getByPlaceholderText('Nama pelanggan baru...'), 'Budi')
     await user.click(screen.getByRole('button', { name: /tambah barang/i }))
-    const mobile = within(container.querySelector('.sm\\:hidden.space-y-2') as HTMLElement)
+    const mobile = within(container.querySelector('table') as HTMLElement)
     await user.type(mobile.getByPlaceholderText('Nama barang...'), 'Kabel')
     await user.type(mobile.getByLabelText('Qty Kabel'), '2')
     if (price !== null) await user.type(mobile.getByLabelText('Harga satuan Kabel'), price)

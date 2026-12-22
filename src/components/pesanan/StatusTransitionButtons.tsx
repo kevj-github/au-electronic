@@ -76,11 +76,7 @@ function ConfirmStatusButton({
     <AlertDialog open={open} onOpenChange={handleOpenChange}>
       <AlertDialogTrigger
         render={
-          <Button
-            type="button"
-            variant={isDestructive ? 'destructive' : 'default'}
-            size="sm"
-          />
+          <Button type="button" variant={isDestructive ? 'destructive' : 'default'} />
         }
       >
         {label}
@@ -90,7 +86,7 @@ function ConfirmStatusButton({
           <AlertDialogTitle>{copy.title}</AlertDialogTitle>
           <AlertDialogDescription>{copy.description}</AlertDialogDescription>
         </AlertDialogHeader>
-        {error && <p className="text-sm text-red-500 px-1">{error}</p>}
+        {error && <p role="alert" className="px-1 text-sm text-danger">{error}</p>}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={loading}>Batal</AlertDialogCancel>
           <Button
@@ -112,8 +108,9 @@ export function StatusTransitionButtons({
   nextStatuses,
   statusLabel,
 }: StatusTransitionButtonsProps) {
+  // A fragment so the buttons join the header's wrapping action row.
   return (
-    <div className="flex gap-2">
+    <>
       {nextStatuses.map((next) => (
         <ConfirmStatusButton
           key={next}
@@ -122,6 +119,6 @@ export function StatusTransitionButtons({
           label={statusLabel[next]}
         />
       ))}
-    </div>
+    </>
   )
 }

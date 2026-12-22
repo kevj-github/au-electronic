@@ -2,11 +2,20 @@
 
 import { useMemo, useState } from 'react'
 import { parseISO, startOfDay, endOfDay } from 'date-fns'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Pagination } from '@/components/ui/pagination'
 import { EmptyState } from '@/components/ui/empty-state'
 import { FilterBar } from '@/components/ui/filter-bar'
-import { OrderRowCard, OrderRowTableRow } from './OrderListRow'
+import {
+  Table,
+  TableBody,
+  TableCard,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import { OrderTableRow } from './OrderListRow'
 import { useSearchable } from '@/hooks/use-searchable'
 import { usePagedList } from '@/hooks/use-paged-list'
 import { useFullSearch } from '@/hooks/use-full-search'
@@ -41,10 +50,10 @@ interface OrderListProps {
 
 const statusOptions: Array<{ value: StatusPesanan | 'semua'; label: string }> =
   [
-    { value: 'semua', label: 'Semua status' },
     { value: 'diproses', label: 'Diproses' },
     { value: 'selesai', label: 'Selesai' },
     { value: 'dibatalkan', label: 'Dibatalkan' },
+    { value: 'semua', label: 'Semua' },
   ]
 
 const PAGE_SIZE = 10
@@ -119,52 +128,57 @@ export function OrderList({ rows, isOwner, truncated = false }: OrderListProps) 
   )
 
   if (rows.length === 0) {
-    return <p className="text-muted-foreground text-sm">Belum ada pesanan.</p>
+    return <EmptyState message="Belum ada pesanan." />
   }
 
   return (
-    <div className="space-y-3">
+    <div className="flex flex-col gap-4">
       {isOwner && (
-        <>
+        <section aria-label="Filter pesanan" className="flex flex-col gap-3">
           <FilterBar
             searchValue={query}
             onSearchChange={setQuery}
-            searchPlaceholder="Cari kode pesanan atau nama pelanggan..."
+            searchPlaceholder="Cari kode pesanan atau nama pelanggan…"
             selectValue={status}
             onSelectChange={setStatus}
             selectOptions={statusOptions}
+            selectLabel="Status"
           />
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs text-muted-foreground">Tanggal:</span>
+          <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
+            <span className="text-caption text-muted-foreground">Tanggal:</span>
             <Input
               type="date"
               value={dateFrom}
               onChange={(e) => setDateFrom(e.target.value)}
-              className="h-8 w-36 text-sm"
+              className="sm:w-auto"
               aria-label="Dari tanggal"
             />
-            <span className="text-xs text-muted-foreground">—</span>
+            <span aria-hidden="true" className="text-muted-foreground max-sm:hidden">
+              —
+            </span>
             <Input
               type="date"
               value={dateTo}
               onChange={(e) => setDateTo(e.target.value)}
-              className="h-8 w-36 text-sm"
+              className="sm:w-auto"
               aria-label="Sampai tanggal"
             />
             {(dateFrom || dateTo) && (
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="sm"
                 onClick={() => {
                   setDateFrom('')
                   setDateTo('')
                 }}
-                className="text-xs text-muted-foreground hover:text-foreground underline"
+                className="justify-self-start"
               >
-                Reset
-              </button>
+                Reset tanggal
+              </Button>
             )}
           </div>
-        </>
+        </section>
       )}
 
       {truncated && isOwner && query.trim() !== '' && (
@@ -175,55 +189,37 @@ export function OrderList({ rows, isOwner, truncated = false }: OrderListProps) 
         <EmptyState message="Tidak ada pesanan yang cocok. Coba kata kunci lain atau ubah filter." />
       ) : (
         <>
-          {/* Mobile: card list */}
-          <div className="space-y-2 sm:hidden">
-            {pageRows.map((row) => (
-              <OrderRowCard key={row.p.id} row={row} isOwner={isOwner} />
-            ))}
-          </div>
-
-          {/* Desktop: table */}
-          <div className="hidden sm:block border rounded-lg overflow-hidden overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-gray-50 border-b">
-                <tr>
-                  <th className="text-left px-4 py-3 font-medium">Kode</th>
-                  <th className="text-left px-4 py-3 font-medium">Pelanggan</th>
-                  <th className="text-left px-4 py-3 font-medium">
-                    Tgl. Pesanan
-                  </th>
-                  {isOwner && (
-                    <th className="text-left px-4 py-3 font-medium">
-                      Tgl. Pengiriman
-                    </th>
-                  )}
+          {/* One table for every width — it restacks into cards on tablet/phone. */}
+          <TableCard>
+            <Table>
+              <TableHeader>
+                <TableRow hover={false}>
+                  <TableHead>Pelanggan</TableHead>
+                  <TableHead>Tgl. Pesanan</TableHead>
+                  {isOwner && <TableHead>Tgl. Pengiriman</TableHead>}
                   {isOwner ? (
                     <>
-                      <th className="text-right px-4 py-3 font-medium">
-                        Total
-                      </th>
-                      <th className="text-right px-4 py-3 font-medium">Sisa</th>
+                      <TableHead align="end">Total</TableHead>
+                      <TableHead align="end">Sisa</TableHead>
                     </>
                   ) : (
-                    <th className="text-right px-4 py-3 font-medium">
-                      Diambil
-                    </th>
+                    <TableHead align="end">Diambil</TableHead>
                   )}
-                  <th className="text-left px-4 py-3 font-medium">Status</th>
-                  {isOwner && <th className="px-4 py-3 w-12" />}
-                </tr>
-              </thead>
-              <tbody className="divide-y">
+                  <TableHead>Status</TableHead>
+                  {isOwner && (
+                    <TableHead align="end" className="w-field-narrow">
+                      <span className="sr-only">Aksi</span>
+                    </TableHead>
+                  )}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {pageRows.map((row) => (
-                  <OrderRowTableRow
-                    key={row.p.id}
-                    row={row}
-                    isOwner={isOwner}
-                  />
+                  <OrderTableRow key={row.p.id} row={row} isOwner={isOwner} />
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </TableBody>
+            </Table>
+          </TableCard>
 
           <Pagination
             page={page}

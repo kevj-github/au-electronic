@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { updatePengiriman } from '@/app/(app)/pesanan/actions'
+import { controlClassName } from '@/components/ui/control'
 
 interface PengirimanEditorProps {
   pesananId: string
@@ -44,7 +45,7 @@ export function PengirimanEditor({ pesananId, initialValue, locked }: Pengiriman
       onBlur={handleBlur}
       disabled={saving || locked}
       placeholder="mis. Expedisi Jaya"
-      className="border rounded-md px-2 py-1 text-sm h-8 disabled:opacity-50"
+      className={controlClassName}
       aria-label="Pengiriman"
     />
   )

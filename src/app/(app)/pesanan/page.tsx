@@ -11,6 +11,7 @@ import { OrderList } from '@/components/pesanan/OrderList'
 // module, not from the `'use client'` OrderList.
 import { toOrderRows, type PesananWithRelations } from '@/components/pesanan/order-row'
 import { Button } from '@/components/ui/button'
+import { PageHeader } from '@/components/ui/page-header'
 import { itemsEmbed, ownerOrderListSelect } from '@/lib/pesanan-select'
 
 /**
@@ -76,23 +77,19 @@ export default async function PesananPage() {
   const listTruncated = totalPesanan > rows.length
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       <RealtimeRefresh table="pesanan" />
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-lg font-semibold">Pesanan</h2>
-          <p className="text-sm text-muted-foreground">
-            {totalPesanan} pesanan
-            {listTruncated &&
-              ` — menampilkan ${rows.length} terbaru`}
-          </p>
-        </div>
-        {!isLocked && (
-          <Link href="/pesanan/baru">
-            <Button>+ Pesanan Baru</Button>
-          </Link>
-        )}
-      </div>
+      <PageHeader
+        title="Pesanan"
+        description={`${totalPesanan} pesanan${listTruncated ? ` — menampilkan ${rows.length} terbaru` : ''}`}
+        actions={
+          !isLocked && (
+            <Button nativeButton={false} render={<Link href="/pesanan/baru" />}>
+              + Pesanan Baru
+            </Button>
+          )
+        }
+      />
       <OrderList rows={rows} isOwner={isOwner} truncated={listTruncated} />
     </div>
   )

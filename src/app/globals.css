@@ -1,147 +1,425 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-
-@font-face {
-  font-family: 'Geist';
-  src: url('/fonts/geist-latin.woff2') format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Geist Mono';
-  src: url('/fonts/geist-mono-latin.woff2') format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
+/* Raw design tokens from Design Studio — the only place design values live. */
+@import "./tokens.css";
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * Tailwind theme, expressed entirely in terms of tokens.css.
+ *
+ * Several entries look self-referential (`--color-surface-subtle:
+ * var(--color-surface-subtle)`). That is intentional and safe: Tailwind emits
+ * theme variables inside `@layer theme`, while tokens.css is unlayered, and an
+ * unlayered declaration always wins the cascade — so the variable resolves to
+ * the token value, and the entry exists only to register the utility
+ * (`bg-surface-subtle`, `rounded-card`, `shadow-floating`, …).
+ */
 @theme inline {
+  /* shadcn semantic colours (values mapped onto tokens in :root below) */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: 'Geist', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'Geist Mono';
-  --font-heading: var(--font-sans);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Design-system colours with no shadcn equivalent */
+  --color-surface: var(--color-surface-page);
+  --color-surface-subtle: var(--color-surface-subtle);
+  --color-surface-raised: var(--color-surface-raised);
+  --color-link: var(--color-text-link);
+  --color-on-primary: var(--color-text-on-primary);
+  --color-primary-accent: var(--color-primary-accent);
+  --color-primary-subtle: var(--color-primary-subtle);
+  --color-nav-active: var(--color-nav-active-bg);
+  --color-input-filled: var(--color-input-filled-bg);
+  --color-badge-neutral: var(--color-badge-neutral-bg);
+  --color-info: var(--color-info-default);
+  --color-info-subtle: var(--color-info-subtle);
+  --color-danger: var(--color-danger-default);
+  --color-danger-subtle: var(--color-danger-subtle);
+  --color-warning: var(--color-warning-default);
+  --color-warning-subtle: var(--color-warning-subtle);
+  --color-success: var(--color-success-default);
+  --color-success-subtle: var(--color-success-subtle);
+  --color-scrim: color-mix(in srgb, var(--color-text-default) 20%, transparent);
+
+  /* Type */
+  --font-sans: var(--font-family-sans);
+  --font-mono: var(--font-family-mono);
+  --font-heading: var(--font-family-sans);
+  --text-xs: var(--font-size-caption);
+  --text-sm: var(--font-size-body-sm);
+  --text-base: var(--font-size-body);
+  --text-caption: var(--font-size-caption);
+  --text-body-sm: var(--font-size-body-sm);
+  --text-body: var(--font-size-body);
+  --text-heading-section: var(--font-size-heading-section);
+  --text-heading-section--line-height: 1.4;
+  --text-heading-page: var(--font-size-heading-page);
+  --text-heading-page--line-height: 1.3;
+  --text-stat: var(--font-size-stat);
+  --text-stat--line-height: 1.2;
+  --text-display: var(--font-size-display);
+  --text-display--line-height: 1.1;
+  --tracking-tight: var(--letter-spacing-tight);
+  --tracking-wide: var(--letter-spacing-wide);
+
+  /* Radii — shadcn's scale collapses onto the two token radii */
+  --radius-sm: var(--radius-control);
+  --radius-md: var(--radius-control);
+  --radius-lg: var(--radius-card);
+  --radius-xl: var(--radius-card);
+  --radius-2xl: var(--radius-card);
+  --radius-3xl: var(--radius-card);
+  --radius-4xl: var(--radius-pill);
+  --radius-control: var(--radius-control);
+  --radius-card: var(--radius-card);
+  --radius-pill: var(--radius-pill);
+
+  /* Elevation */
+  --shadow-control: var(--shadow-control);
+  --shadow-floating: var(--shadow-floating);
+
+  /* Sizes (h-control, w-side-column, …) */
+  --spacing-control: var(--size-control-height);
+  --spacing-control-sm: var(--size-control-height-sm);
+  --spacing-control-lg: var(--size-control-height-lg);
+  --spacing-icon: var(--size-icon);
+  --spacing-topbar: var(--size-topbar);
+  --spacing-sidebar: var(--size-sidebar);
+  --spacing-side-column: var(--size-side-column);
+  --spacing-field-narrow: var(--size-field-narrow);
+  --spacing-field-basis: var(--size-field-basis);
+  --spacing-input-num: var(--size-input-num);
+  --spacing-input-qty: var(--size-input-qty);
+  --spacing-col-price: var(--size-col-price);
+  --spacing-col-wide: var(--size-col-wide);
+  --container-content: var(--size-content-max);
+
+  --default-transition-duration: var(--duration-base);
+
+  /*
+   * Layout breakpoints from the brief's screens: below `tablet` the sidebar
+   * becomes a menu button and tables stack into cards; below `wide` the detail
+   * page drops to one column.
+   */
+  --breakpoint-tablet: 56.25rem; /* 900px */
+  --breakpoint-wide: 75rem; /* 1200px */
 }
 
+/* shadcn semantic variables, mapped onto the design tokens. */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: #1e40af;
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: #fef3e2;
-  --accent-foreground: #92400e;
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: #1e40af;
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: #1e40af;
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: #1e40af;
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: #1e40af;
-}
-
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: #3b5fcd;
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: #3a2f1a;
-  --accent-foreground: #fbd38d;
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: #3b5fcd;
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: var(--color-surface-page);
+  --foreground: var(--color-text-default);
+  --card: var(--color-surface-page);
+  --card-foreground: var(--color-text-default);
+  --popover: var(--color-surface-page);
+  --popover-foreground: var(--color-text-default);
+  --primary: var(--color-primary-default);
+  --primary-foreground: var(--color-text-on-primary);
+  --secondary: var(--color-surface-subtle);
+  --secondary-foreground: var(--color-text-default);
+  --muted: var(--color-surface-subtle);
+  --muted-foreground: var(--color-text-muted);
+  --accent: var(--color-nav-active-bg);
+  --accent-foreground: var(--color-primary-default);
+  --destructive: var(--color-danger-default);
+  --border: var(--color-border-default);
+  --input: var(--color-border-default);
+  --ring: var(--color-primary-accent);
+  --chart-1: var(--color-primary-default);
+  --chart-2: var(--color-primary-accent);
+  --chart-3: var(--color-info-default);
+  --chart-4: var(--color-success-default);
+  --chart-5: var(--color-warning-default);
+  --radius: var(--radius-card);
+  --sidebar: var(--color-primary-default);
+  --sidebar-foreground: var(--color-text-on-primary);
+  --sidebar-primary: var(--color-text-on-primary);
+  --sidebar-primary-foreground: var(--color-primary-default);
+  --sidebar-accent: color-mix(in srgb, var(--color-surface-page) 24%, transparent);
+  --sidebar-accent-foreground: var(--color-text-on-primary);
+  --sidebar-border: color-mix(in srgb, var(--color-surface-page) 30%, transparent);
+  --sidebar-ring: var(--color-text-on-primary);
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
-  }
-  body {
-    @apply bg-background text-foreground;
+    @apply border-border outline-ring;
   }
   html {
     @apply font-sans;
-    font-size: 17px;
+  }
+  body {
+    @apply bg-background text-sm text-foreground;
+    line-height: 1.5;
+  }
+  /* The brief's focus treatment: a 2px accent outline, offset off the control. */
+  :focus-visible {
+    outline-style: solid;
+    outline-width: var(--border-width-focus);
+    outline-offset: var(--border-width-focus);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0s !important;
+      animation-duration: 0s !important;
+    }
+  }
+}
+
+@layer components {
+  /* Frosted primary-blue glass: the overlay sidebar and the mobile menu button. */
+  .glass-primary {
+    color: var(--color-text-on-primary);
+    background:
+      linear-gradient(160deg, color-mix(in srgb, var(--color-surface-page) 28%, transparent) 0%, transparent 45%),
+      color-mix(in srgb, var(--color-primary-default) 80%, transparent);
+    -webkit-backdrop-filter: blur(var(--blur-lg)) saturate(1.6);
+    backdrop-filter: blur(var(--blur-lg)) saturate(1.6);
+    border: var(--border-width-hairline) solid color-mix(in srgb, var(--color-surface-page) 40%, transparent);
+    box-shadow:
+      var(--shadow-floating),
+      inset 0 var(--border-width-hairline) 0 color-mix(in srgb, var(--color-surface-page) 50%, transparent);
+  }
+
+  /*
+   * Order detail header (brief: "Pesanan Details Page").
+   *   wide+   : [title | shipping fields] / [warnings | actions]
+   *   < wide  : the customer card takes the title's place (it then carries the
+   *             status badge and date), and the side column's copy is hidden
+   *   < tablet: one column; Colly and the warning share a row
+   * Children opt in with data-area / data-field.
+   */
+  .order-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "title shipping"
+      "warn actions";
+    gap: var(--space-4) var(--space-6);
+    align-items: end;
+    padding-bottom: var(--space-6);
+    border-bottom: var(--border-width-hairline) solid var(--color-border-default);
+  }
+  .order-head > [data-area="title"],
+  .order-head > [data-area="customer"] {
+    grid-area: title;
+    min-width: 0;
+  }
+  .order-head > [data-area="customer"] {
+    display: none;
+  }
+  .order-head > [data-area="shipping"] {
+    grid-area: shipping;
+  }
+  .order-head > [data-area="warn"] {
+    grid-area: warn;
+    justify-self: start;
+    align-self: center;
+  }
+  .order-head > [data-area="actions"] {
+    grid-area: actions;
+  }
+  @variant max-wide {
+    .order-head {
+      align-items: stretch;
+    }
+    .order-head > [data-area="title"] {
+      display: none;
+    }
+    .order-head > [data-area="customer"] {
+      display: flex;
+    }
+  }
+  @variant max-tablet {
+    .order-head {
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-areas:
+        "title title"
+        "date date"
+        "ship ship"
+        "colly warn"
+        "actions actions";
+    }
+    .order-head > [data-area="shipping"] {
+      display: contents;
+    }
+    .order-head [data-field="date"] {
+      grid-area: date;
+    }
+    .order-head [data-field="ship"] {
+      grid-area: ship;
+    }
+    .order-head [data-field="colly"] {
+      grid-area: colly;
+    }
+    .order-head > [data-area="warn"] {
+      align-self: end;
+    }
+  }
+
+  /*
+   * Data table. One markup for every width: below `tablet` each row restacks
+   * into a card, so lists no longer need a second, separately maintained
+   * `sm:hidden` card layout.
+   *
+   *   <td data-label="Total">   → a "label … value" line in the card
+   *   <td data-cell="primary">  → the card's title (top-left)
+   *   <td data-cell="lead">     → a control before the title (checkbox column)
+   *   <td data-cell="action">   → the card's top-right actions
+   *   <td data-cell="full">     → spans the row with its own layout (inline editors)
+   */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .data-table th {
+    text-align: left;
+    font-weight: var(--font-weight-medium);
+    padding: var(--space-4);
+    border-bottom: var(--border-width-hairline) solid var(--color-border-default);
+    white-space: nowrap;
+  }
+  .data-table[data-head="caps"] th {
+    font-size: var(--font-size-caption);
+    color: var(--color-text-muted);
+    letter-spacing: var(--letter-spacing-wide);
+    text-transform: uppercase;
+    padding: var(--space-3) var(--space-4);
+    background: var(--color-surface-subtle);
+  }
+  .data-table td {
+    padding: var(--space-4);
+    vertical-align: middle;
+    border-bottom: var(--border-width-hairline) solid var(--color-border-default);
+  }
+  .data-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  .data-table th[data-align="end"],
+  .data-table td[data-align="end"] {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .data-table th[data-align="center"],
+  .data-table td[data-align="center"] {
+    text-align: center;
+  }
+  .data-table tbody tr[data-hover] {
+    transition: background-color var(--duration-base) ease;
+  }
+  .data-table tbody tr[data-hover]:hover {
+    background: var(--color-surface-subtle);
+  }
+  .data-table tbody tr[data-href] {
+    cursor: pointer;
+  }
+  .data-table tbody tr[data-href]:active {
+    background: var(--color-nav-active-bg);
+  }
+  .data-table tbody tr[data-href]:focus-visible {
+    outline: var(--border-width-focus) solid var(--color-primary-accent);
+    outline-offset: calc(var(--border-width-focus) * -1);
+  }
+
+  @variant max-tablet {
+    .data-table thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .data-table,
+    .data-table tbody {
+      display: block;
+    }
+    .data-table tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--space-2) var(--space-3);
+      padding: var(--space-4);
+      border-bottom: var(--border-width-hairline) solid var(--color-border-default);
+    }
+    .data-table:has(td[data-cell="lead"]) tr {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: var(--space-3);
+    }
+    .data-table tbody tr:last-child {
+      border-bottom: 0;
+    }
+    .data-table td,
+    .data-table tbody tr:last-child td {
+      padding: 0;
+      border: 0;
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-3);
+      width: auto;
+      text-align: right;
+    }
+    .data-table td[data-label]::before {
+      content: attr(data-label);
+      font-family: var(--font-family-sans);
+      font-size: var(--font-size-caption);
+      color: var(--color-text-muted);
+      margin-right: auto;
+      text-align: left;
+    }
+    .data-table td[data-cell="primary"] {
+      grid-column: 1;
+      grid-row: 1;
+      display: block;
+      text-align: left;
+    }
+    .data-table:has(td[data-cell="lead"]) td[data-cell="primary"] {
+      grid-column: 2;
+    }
+    .data-table td[data-cell="lead"] {
+      grid-column: 1;
+      grid-row: 1;
+    }
+    .data-table td[data-cell="action"] {
+      grid-column: -2;
+      grid-row: 1;
+      justify-content: flex-end;
+    }
+    .data-table td[data-cell="full"] {
+      display: block;
+      text-align: left;
+    }
   }
 }

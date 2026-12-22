@@ -27,7 +27,12 @@ function row(id: string, nama: string): OrderRow {
 const loaded = [row('NEW', 'Budi')]
 const codes = () => {
   const table = document.querySelector('table')
-  return table ? within(table).queryAllByRole('link').map((a) => a.textContent) : []
+  // The kode is in each row link's accessible name; its visible text is the customer.
+  return table
+    ? within(table)
+        .queryAllByRole('link', { name: /^Buka pesanan / })
+        .map((a) => a.getAttribute('aria-label')?.match(/^Buka pesanan (\S+),/)?.[1])
+    : []
 }
 const type = (text: string) =>
   userEvent.type(screen.getByPlaceholderText(/Cari kode pesanan/), text)

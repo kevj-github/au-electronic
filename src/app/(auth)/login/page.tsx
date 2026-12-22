@@ -35,11 +35,11 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <Card className="w-full max-w-sm">
+    <div className="flex min-h-dvh items-center justify-center bg-surface-subtle p-4">
+      <Card className="w-full max-w-sm shadow-floating">
         <CardHeader>
-          <CardTitle className="text-2xl text-center">AU Electronic</CardTitle>
-          <p className="text-center text-sm text-muted-foreground">
+          <CardTitle className="text-center text-heading-page font-bold tracking-tight">AU Electronic</CardTitle>
+          <p className="text-center text-muted-foreground">
             Masuk ke sistem
           </p>
         </CardHeader>
@@ -68,7 +68,7 @@ export default function LoginPage() {
               />
             </div>
             {error && (
-              <p className="text-sm text-red-500">{error}</p>
+              <p role="alert" className="text-danger">{error}</p>
             )}
             <Button type="submit" className="w-full" disabled={loading}>
               {loading ? 'Masuk...' : 'Masuk'}

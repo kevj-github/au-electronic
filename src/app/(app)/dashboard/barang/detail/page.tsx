@@ -1,5 +1,8 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { Button } from '@/components/ui/button'
+import { PageHeader } from '@/components/ui/page-header'
+import { Panel, PanelLabel } from '@/components/ui/panel'
 import { notFound, redirect } from 'next/navigation'
 import { z } from 'zod'
 import { GrupEjaanEditor } from '@/components/barang/GrupEjaanEditor'
@@ -48,13 +51,15 @@ export default async function DetailBarangPage({
 
   const detail = detailSchema.parse(data)
   return (
-    <div className="space-y-4">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-lg font-semibold break-words min-w-0">{detail.nama}</h1>
-        <Link href="/dashboard/barang" className="text-sm text-muted-foreground hover:text-foreground">
-          ← Penjualan Barang
-        </Link>
-      </header>
+    <div className="space-y-6">
+      <PageHeader
+        title={<span className="break-words">{detail.nama}</span>}
+        actions={
+          <Button variant="outline" nativeButton={false} render={<Link href="/dashboard/barang" />}>
+            ← Penjualan Barang
+          </Button>
+        }
+      />
 
       <GrupEjaanEditor
         key={barangId ?? ejaanKey}
@@ -63,28 +68,28 @@ export default async function DetailBarangPage({
         ejaan={detail.ejaan}
       />
 
-      <section className="space-y-3 rounded-lg border p-4">
-        <h2 className="text-sm font-medium">Penjualan Mingguan</h2>
+      <Panel>
+        <PanelLabel>Penjualan Mingguan</PanelLabel>
         <PenjualanMingguanChart mingguan={detail.mingguan} />
-      </section>
+      </Panel>
 
-      <section className="space-y-3 rounded-lg border p-4">
-        <h2 className="text-sm font-medium">Pelanggan Teratas</h2>
+      <Panel>
+        <PanelLabel>Pelanggan Teratas</PanelLabel>
         {detail.pelanggan_teratas.length === 0 ? (
           <EmptyState message="Belum ada penjualan ke pelanggan." />
         ) : (
-          <ol className="divide-y pl-5 list-decimal text-sm">
+          <ol className="divide-y divide-border pl-5 list-decimal">
             {detail.pelanggan_teratas.map(({ nama, qty }, index) => (
               <li key={index} className="py-2">
                 <div className="flex justify-between gap-3">
                   <span className="min-w-0 break-words">{nama}</span>
-                  <span className="shrink-0 tabular-nums">{quantity.format(qty)} terjual</span>
+                  <span className="shrink-0 font-mono tabular-nums">{quantity.format(qty)} terjual</span>
                 </div>
               </li>
             ))}
           </ol>
         )}
-      </section>
+      </Panel>
     </div>
   )
 }

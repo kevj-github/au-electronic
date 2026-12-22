@@ -63,10 +63,10 @@ export function GrupEjaanEditor({ barangId, initialValue, ejaan }: Props) {
   }
 
   return (
-    <section className="space-y-3 rounded-lg border p-4">
+    <section className="flex flex-col gap-3 rounded-card border border-border bg-card p-5">
       {barangId && (
         <div className="space-y-1">
-          <label htmlFor="nama-barang" className="text-sm font-medium">Nama barang</label>
+          <label htmlFor="nama-barang" className="text-caption text-muted-foreground">Nama barang</label>
           <Input
             id="nama-barang"
             value={value}
@@ -82,10 +82,10 @@ export function GrupEjaanEditor({ barangId, initialValue, ejaan }: Props) {
             aria-invalid={Boolean(error)}
             aria-describedby={error ? 'nama-barang-error' : undefined}
           />
-          {error && <p role="alert" id="nama-barang-error" className="text-sm text-destructive">{error}</p>}
+          {error && <p role="alert" id="nama-barang-error" className="text-sm text-danger">{error}</p>}
         </div>
       )}
-      <h2 className="text-sm font-medium">Ejaan barang</h2>
+      <h2 className="text-caption font-medium tracking-wide text-muted-foreground uppercase">Ejaan barang</h2>
       <ul className="divide-y">
         {ejaan.map(({ kunci, contoh_nama, terjual }) => (
           <li key={kunci} aria-label={contoh_nama} className="flex items-center justify-between gap-3 py-2">

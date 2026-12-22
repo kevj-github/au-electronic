@@ -35,7 +35,7 @@ export function FullSearchPrompt({ noun, loadedCount, search }: FullSearchPrompt
           </Button>
         </>
       )}
-      {search.error && <span className="text-red-500">{search.error}</span>}
+      {search.error && <span className="text-danger">{search.error}</span>}
     </div>
   )
 }

@@ -4,10 +4,9 @@ import userEvent from '@testing-library/user-event'
 import { ItemsSection } from './ItemsSection'
 
 /**
- * `ItemsSection` owns the price-input state for every row, and renders the item
- * list twice over — a `sm:hidden` card list and a `hidden sm:block` table, both
- * always mounted. So one keystroke in one price field re-renders every row of
- * both layouts.
+ * `ItemsSection` owns the price-input state for every row, so one keystroke in
+ * one price field re-renders every row. (It used to render the list twice — a
+ * card list plus a table — which doubled that; it is now one responsive table.)
  *
  * Measuring that needs care: wrapping the child components in a counting
  * function component puts the counter *outside* their memo boundary, which
@@ -67,7 +66,7 @@ describe('ItemsSection re-render cost', () => {
     const [priceInput] = screen.getAllByLabelText('Harga satuan Barang 0')
     await user.type(priceInput, '12345')
 
-    // Five keystrokes x 10 items x 2 layouts x 2 controls is what this would
+    // Five keystrokes x 10 items x 2 controls is what this would
     // cost unmemoised. None of those props changed, so the correct count is 0.
     expect(checkboxRenders - afterMount).toBe(0)
   })

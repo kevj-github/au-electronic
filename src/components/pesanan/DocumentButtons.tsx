@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { format } from 'date-fns'
 import { id as idLocale } from 'date-fns/locale'
-import { Printer, Copy, Check, Eye, AlertTriangle } from 'lucide-react'
+import { Printer, Copy, Check, Eye } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { formatWhatsapp } from '@/components/invoice/whatsapp'
 import { getInvoiceData } from '@/app/(app)/pesanan/actions'
@@ -34,13 +34,6 @@ function errorMessage(e: unknown): string {
 interface DocumentButtonsProps {
   pesananId: string
   data: InvoiceData
-  /**
-   * How many items are still unticked in the owner's "Dicek pemilik" column
-   * (the leftmost checkbox in the item list). Passed in rather than read from
-   * `data`, because InvoiceData is the document payload shared with the PDF and
-   * ESC/P renderers — checklist progress is UI state, not invoice content.
-   */
-  belumDicekCount: number
 }
 
 // Cache the base64-encoded logo/watermark across clicks — they're static assets,
@@ -73,12 +66,11 @@ async function fetchImageBase64(path: string): Promise<string | undefined> {
   }
 }
 
-export function DocumentButtons({ pesananId, data, belumDicekCount }: DocumentButtonsProps) {
+export function DocumentButtons({ pesananId, data }: DocumentButtonsProps) {
   const [copying, setCopying] = useState(false)
   const [pdfLoading, setPdfLoading] = useState(false)
   const [epsonLoading, setEpsonLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const hargaBelumDiisiCount = data.items.filter((item) => item.hargaSatuan <= 0).length
 
   // Always pull the latest saved state at generation time so the document never
   // reflects a stale render-time prop (e.g. a delivery date edited moments ago,
@@ -236,46 +228,32 @@ export function DocumentButtons({ pesananId, data, belumDicekCount }: DocumentBu
     }
   }
 
+  // A fragment, not a wrapper: the buttons flow straight into the page header's
+  // action row alongside the status buttons, as one wrapping group.
   return (
-    <div>
-      <div className="flex flex-wrap gap-2">
-        {hargaBelumDiisiCount > 0 && (
-          <p className="inline-flex items-center gap-1.5 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-2 py-1">
-            <AlertTriangle className="size-3.5" />
-            Ada {hargaBelumDiisiCount} item yang harga satuannya belum diisi.
-          </p>
-        )}
-        {belumDicekCount > 0 && (
-          <p className="inline-flex items-center gap-1.5 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-2 py-1">
-            <AlertTriangle className="size-3.5" />
-            {belumDicekCount} item belum dicek.
-          </p>
-        )}
-        <Button variant="outline" size="sm" onClick={handlePrint} disabled={pdfLoading}>
-          <Printer className="size-4" />
-          {pdfLoading ? 'Memuat...' : 'Cetak PDF'}
-        </Button>
-        <Button variant="outline" size="sm" onClick={handleEpsonPrint} disabled={epsonLoading}>
-          <Printer className="size-4" />
-          {epsonLoading ? 'Mencetak...' : 'Cetak Epson'}
-        </Button>
-        {/* Mobile only: preview inline instead of downloading (Cetak downloads on mobile). */}
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={handlePreview}
-          disabled={pdfLoading}
-          className="sm:hidden"
-        >
-          <Eye className="size-4" />
-          Preview
-        </Button>
-        <Button variant="outline" size="sm" onClick={handleCopyWhatsapp}>
-          {copying ? <Check className="size-4" /> : <Copy className="size-4" />}
-          {copying ? 'Disalin!' : 'Copy WhatsApp'}
-        </Button>
-      </div>
-      {error && <p className="text-sm text-red-500 mt-2">{error}</p>}
-    </div>
+    <>
+      <Button variant="outline" onClick={handlePrint} disabled={pdfLoading}>
+        <Printer />
+        {pdfLoading ? 'Memuat...' : 'Cetak PDF'}
+      </Button>
+      <Button variant="outline" onClick={handleEpsonPrint} disabled={epsonLoading}>
+        <Printer />
+        {epsonLoading ? 'Mencetak...' : 'Cetak Epson'}
+      </Button>
+      {/* Mobile only: preview inline instead of downloading (Cetak downloads on mobile). */}
+      <Button variant="outline" onClick={handlePreview} disabled={pdfLoading} className="sm:hidden">
+        <Eye />
+        Preview
+      </Button>
+      <Button variant="outline" onClick={handleCopyWhatsapp}>
+        {copying ? <Check /> : <Copy />}
+        {copying ? 'Disalin!' : 'Copy WhatsApp'}
+      </Button>
+      {error && (
+        <p role="alert" className="basis-full text-sm text-danger">
+          {error}
+        </p>
+      )}
+    </>
   )
 }
