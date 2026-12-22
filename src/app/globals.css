@@ -443,8 +443,9 @@
     .data-table tbody tr:last-child {
       border-bottom: 0;
     }
-    .data-table td,
-    .data-table tbody tr:last-child td {
+    /* Keep this selector weak: the `[data-cell]` placement rules below must
+       override it in every row, the last one included. */
+    .data-table td {
       padding: 0;
       border: 0;
       grid-column: 1 / -1;
@@ -452,7 +453,9 @@
       justify-content: space-between;
       align-items: center;
       gap: var(--space-3);
-      width: auto;
+      /* Beats the desktop `w-*` column utilities on cells, which would
+         otherwise squeeze card rows and clip prices and names. */
+      width: auto !important;
       text-align: right;
     }
     .data-table td[data-label]::before {

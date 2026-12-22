@@ -62,7 +62,7 @@ function OrderLineItemImpl({ item, isOwner, onChange, onRemove, autoFocus }: Ord
             value={item.harga_satuan}
             onChange={(e) => onChange(item.id, { harga_satuan: e.target.value })}
             aria-label={`Harga satuan ${item.nama_barang}`}
-            className="w-input-num text-right font-mono"
+            className="w-input-num px-2 text-right font-mono"
           />
         ) : (
           <span className="text-caption text-muted-foreground">Diisi oleh pemilik nanti</span>
