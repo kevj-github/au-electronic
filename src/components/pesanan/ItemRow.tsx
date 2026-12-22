@@ -161,7 +161,7 @@ export function ItemRow({
               onChange={(e) => onPriceChange(e.target.value)}
               onBlur={onPriceBlur}
               disabled={isSavingPrice}
-              className="ml-auto w-input-num text-right font-mono"
+              className="ml-auto w-input-num px-2 text-right font-mono"
               aria-label={`Harga satuan ${item.nama_barang}`}
             />
           ) : (
