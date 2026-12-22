@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Pagination } from '@/components/ui/pagination'
 import { EmptyState } from '@/components/ui/empty-state'
 import { FilterBar } from '@/components/ui/filter-bar'
+import { Table, TableBody, TableCard, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { DeletePelangganButton } from './DeletePelangganButton'
 import { useSearchable } from '@/hooks/use-searchable'
 import { usePagedList } from '@/hooks/use-paged-list'
@@ -65,7 +66,7 @@ export function PelangganList({ pelangganList, truncated = false }: PelangganLis
 
   if (pelangganList.length === 0) {
     return (
-      <p className="text-muted-foreground text-sm">Belum ada pelanggan.</p>
+      <EmptyState message="Belum ada pelanggan." />
     )
   }
 
@@ -88,73 +89,46 @@ export function PelangganList({ pelangganList, truncated = false }: PelangganLis
         <EmptyState message="Tidak ada pelanggan yang cocok. Coba kata kunci lain atau ubah filter." />
       ) : (
         <>
-          {/* Mobile: card list */}
-          <div className="space-y-2 sm:hidden">
-            {paged.map((p) => (
-              <div key={p.id} className="border rounded-lg p-3">
-                <div className="flex justify-between items-start">
-                  <p className="font-medium text-sm">{p.nama}</p>
-                  <Badge
-                    variant={p.tipe === 'grosir' ? 'default' : 'secondary'}
-                  >
-                    {p.tipe === 'grosir' ? 'Grosir' : 'Retail'}
-                  </Badge>
-                </div>
-                <p className="text-sm text-muted-foreground mt-1">
-                  {p.telepon ?? '—'}
-                </p>
-                <div className="flex items-center gap-2 mt-2">
-                  <Link href={`/pelanggan/${p.id}`}>
-                    <Button variant="outline" size="sm">
-                      Edit
-                    </Button>
-                  </Link>
-                  <DeletePelangganButton pelangganId={p.id} />
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Desktop: table */}
-          <div className="hidden sm:block border rounded-lg overflow-hidden overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-gray-50 border-b">
+          <TableCard>
+            <Table>
+              <TableHeader>
                 <tr>
-                  <th className="text-left px-4 py-3 font-medium">Nama</th>
-                  <th className="text-left px-4 py-3 font-medium">Telepon</th>
-                  <th className="text-left px-4 py-3 font-medium">Tipe</th>
-                  <th className="px-4 py-3" />
+                  <TableHead>Nama</TableHead>
+                  <TableHead>Telepon</TableHead>
+                  <TableHead>Tipe</TableHead>
+                  <TableHead align="end"><span className="sr-only">Aksi</span></TableHead>
                 </tr>
-              </thead>
-              <tbody className="divide-y">
+              </TableHeader>
+              <TableBody>
                 {paged.map((p) => (
-                  <tr key={p.id} className="hover:bg-gray-50">
-                    <td className="px-4 py-3 font-medium">{p.nama}</td>
-                    <td className="px-4 py-3 text-muted-foreground">
+                  <TableRow key={p.id}>
+                    <TableCell cell="primary" className="font-medium">{p.nama}</TableCell>
+                    <TableCell label="Telepon" className="text-muted-foreground">
                       {p.telepon ?? '—'}
-                    </td>
-                    <td className="px-4 py-3">
-                      <Badge
-                        variant={p.tipe === 'grosir' ? 'default' : 'secondary'}
-                      >
+                    </TableCell>
+                    <TableCell label="Tipe">
+                      <Badge variant={p.tipe === 'grosir' ? 'default' : 'neutral'}>
                         {p.tipe === 'grosir' ? 'Grosir' : 'Retail'}
                       </Badge>
-                    </td>
-                    <td className="px-4 py-3 text-right">
+                    </TableCell>
+                    <TableCell cell="action" align="end">
                       <div className="flex items-center justify-end gap-2">
-                        <Link href={`/pelanggan/${p.id}`}>
-                          <Button variant="outline" size="sm">
-                            Edit
-                          </Button>
-                        </Link>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          nativeButton={false}
+                          render={<Link href={`/pelanggan/${p.id}`} />}
+                        >
+                          Edit
+                        </Button>
                         <DeletePelangganButton pelangganId={p.id} />
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </TableBody>
+            </Table>
+          </TableCard>
 
           <Pagination
             page={page}

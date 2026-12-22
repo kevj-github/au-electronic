@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import type { Pelanggan } from '@/lib/types'
+import { NativeSelect } from '@/components/ui/native-select'
 
 interface PelangganFormProps {
   pelanggan?: Pelanggan
@@ -36,7 +37,7 @@ export function PelangganForm({ pelanggan }: PelangganFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 max-w-md">
+    <form onSubmit={handleSubmit} className="max-w-md space-y-4 rounded-card border border-border bg-card p-5">
       {pelanggan && <input type="hidden" name="id" value={pelanggan.id} />}
       <div className="space-y-2">
         <Label htmlFor="nama">Nama Pelanggan</Label>
@@ -47,7 +48,7 @@ export function PelangganForm({ pelanggan }: PelangganFormProps) {
           aria-invalid={namaError ? true : undefined}
           onChange={() => namaError && setNamaError(null)}
         />
-        {namaError && <p className="text-sm text-red-500">{namaError}</p>}
+        {namaError && <p role="alert" className="text-danger">{namaError}</p>}
       </div>
       <div className="space-y-2">
         <Label htmlFor="telepon">Nomor Telepon</Label>
@@ -59,17 +60,16 @@ export function PelangganForm({ pelanggan }: PelangganFormProps) {
       </div>
       <div className="space-y-2">
         <Label htmlFor="tipe">Tipe Pelanggan</Label>
-        <select
+        <NativeSelect
           id="tipe"
           name="tipe"
           defaultValue={pelanggan?.tipe ?? 'retail'}
-          className="w-full border rounded-md px-3 py-2 text-sm"
         >
           <option value="retail">Retail (B2B)</option>
           <option value="grosir">Grosir (B2C)</option>
-        </select>
+        </NativeSelect>
       </div>
-      {error && <p className="text-sm text-red-500">{error}</p>}
+      {error && <p role="alert" className="text-danger">{error}</p>}
       <div className="flex gap-2">
         <Button type="submit" disabled={loading}>
           {loading ? 'Menyimpan...' : 'Simpan'}

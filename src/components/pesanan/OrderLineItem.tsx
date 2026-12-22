@@ -3,7 +3,8 @@
 import { memo } from 'react'
 import { X } from 'lucide-react'
 import { formatRupiah, parseIntOrZero } from '@/lib/utils'
-import { Button } from '@/components/ui/button'
+import { IconButton } from '@/components/ui/button'
+import { TableCell, TableRow } from '@/components/ui/table'
 import { Input } from '@/components/ui/input'
 
 export interface LineItem {
@@ -21,126 +22,67 @@ interface OrderLineItemProps {
   autoFocus?: boolean
 }
 
+/**
+ * One line of the new-order form. Rendered once into the responsive
+ * `.data-table`: a table row on wide screens, a card below `tablet` (qty as
+ * the lead cell, the name as the title, the remove button top-right).
+ */
 function OrderLineItemImpl({ item, isOwner, onChange, onRemove, autoFocus }: OrderLineItemProps) {
   const subtotal = parseIntOrZero(item.qty) * parseIntOrZero(item.harga_satuan)
 
   return (
-    <tr className="border-b">
-      <td className="px-3 py-2 w-24">
+    <TableRow hover={false}>
+      <TableCell cell="lead" className="w-input-qty">
         <Input
           type="number"
           min="1"
+          inputMode="numeric"
           value={item.qty}
           onChange={(e) => onChange(item.id, { qty: e.target.value })}
           placeholder="Qty"
           aria-label={`Qty ${item.nama_barang}`}
-          className="h-8 text-right"
+          className="w-input-qty px-2 text-center font-mono"
           autoFocus={autoFocus}
         />
-      </td>
-      <td className="px-3 py-2">
+      </TableCell>
+      <TableCell cell="primary">
         <Input
           value={item.nama_barang}
           onChange={(e) => onChange(item.id, { nama_barang: e.target.value })}
           placeholder="Nama barang..."
           aria-label="Nama barang"
-          className="h-8"
         />
-      </td>
-      <td className="px-3 py-2 w-36">
-        <Input
-          type="number"
-          min="0"
-          value={item.harga_satuan}
-          onChange={(e) => onChange(item.id, { harga_satuan: e.target.value })}
-          disabled={!isOwner}
-          aria-label={`Harga satuan ${item.nama_barang}`}
-          className="h-8 text-right font-mono"
-        />
-        {!isOwner && (
-          <p className="text-xs text-muted-foreground mt-1">
-            Diisi oleh pemilik nanti
-          </p>
+      </TableCell>
+      <TableCell label="Harga Satuan" align="end">
+        {isOwner ? (
+          <Input
+            type="number"
+            min="0"
+            inputMode="numeric"
+            value={item.harga_satuan}
+            onChange={(e) => onChange(item.id, { harga_satuan: e.target.value })}
+            aria-label={`Harga satuan ${item.nama_barang}`}
+            className="w-input-num text-right font-mono"
+          />
+        ) : (
+          <span className="text-caption text-muted-foreground">Diisi oleh pemilik nanti</span>
         )}
-      </td>
-      <td className="px-3 py-2 w-32 text-right font-mono text-sm">
+      </TableCell>
+      <TableCell label="Subtotal" align="end" className="font-mono">
         {formatRupiah(subtotal)}
-      </td>
-      <td className="px-3 py-2 w-12 text-right">
-        <Button
+      </TableCell>
+      <TableCell cell="action" align="end">
+        <IconButton
           type="button"
-          variant="ghost"
-          size="sm"
-          className="text-red-500 hover:text-red-700 h-8 w-8 p-0"
+          tone="danger"
           onClick={() => onRemove(item.id)}
           aria-label={`Hapus ${item.nama_barang}`}
         >
-          <X className="size-4" />
-        </Button>
-      </td>
-    </tr>
+          <X />
+        </IconButton>
+      </TableCell>
+    </TableRow>
   )
 }
 
 export const OrderLineItem = memo(OrderLineItemImpl)
-
-function OrderLineItemCardImpl({ item, isOwner, onChange, onRemove, autoFocus }: OrderLineItemProps) {
-  const subtotal = parseIntOrZero(item.qty) * parseIntOrZero(item.harga_satuan)
-
-  return (
-    <div className="border rounded-lg p-3 space-y-2">
-      <div className="flex gap-2 items-center">
-        <Input
-          type="number"
-          min="1"
-          value={item.qty}
-          onChange={(e) => onChange(item.id, { qty: e.target.value })}
-          placeholder="Qty"
-          className="h-8 w-20 text-sm text-right shrink-0"
-          aria-label={`Qty ${item.nama_barang}`}
-          autoFocus={autoFocus}
-        />
-        <Input
-          value={item.nama_barang}
-          onChange={(e) => onChange(item.id, { nama_barang: e.target.value })}
-          placeholder="Nama barang..."
-          aria-label="Nama barang"
-          className="h-8 text-sm flex-1"
-        />
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="h-8 w-8 p-0 text-red-500 hover:text-red-700 shrink-0"
-          onClick={() => onRemove(item.id)}
-          aria-label={`Hapus ${item.nama_barang}`}
-        >
-          <X className="size-4" />
-        </Button>
-      </div>
-      <div className="flex gap-2 items-start">
-        <div className="space-y-0.5 flex-1">
-          <p className="text-xs text-muted-foreground">Harga Satuan</p>
-          {isOwner ? (
-            <Input
-              type="number"
-              min="0"
-              value={item.harga_satuan}
-              onChange={(e) => onChange(item.id, { harga_satuan: e.target.value })}
-              className="h-8 text-sm text-right font-mono w-full"
-              aria-label={`Harga satuan ${item.nama_barang}`}
-            />
-          ) : (
-            <p className="text-xs text-muted-foreground pt-2">Diisi oleh pemilik nanti</p>
-          )}
-        </div>
-      </div>
-      <p className="text-xs text-right text-muted-foreground">
-        Subtotal:{' '}
-        <span className="font-mono font-medium text-foreground">{formatRupiah(subtotal)}</span>
-      </p>
-    </div>
-  )
-}
-
-export const OrderLineItemCard = memo(OrderLineItemCardImpl)

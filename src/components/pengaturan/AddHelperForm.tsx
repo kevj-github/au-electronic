@@ -5,6 +5,7 @@ import { createUser } from '@/app/(app)/pengaturan/actions'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { NativeSelect } from '@/components/ui/native-select'
 
 export function AddHelperForm() {
   const [loading, setLoading] = useState(false)
@@ -27,7 +28,7 @@ export function AddHelperForm() {
   }
 
   return (
-    <form ref={formRef} onSubmit={handleSubmit} className="space-y-4 max-w-sm">
+    <form ref={formRef} onSubmit={handleSubmit} className="max-w-md space-y-4">
       <div className="space-y-2">
         <Label htmlFor="nama">Nama</Label>
         <Input id="nama" name="nama" placeholder="Nama akun" required />
@@ -48,17 +49,16 @@ export function AddHelperForm() {
       </div>
       <div className="space-y-2">
         <Label htmlFor="role">Role</Label>
-        <select
+        <NativeSelect
           id="role"
           name="role"
           defaultValue="helper"
-          className="w-full border rounded-md px-3 py-2 text-sm"
         >
           <option value="helper">Helper</option>
           <option value="owner">Owner</option>
-        </select>
+        </NativeSelect>
       </div>
-      {error && <p className="text-sm text-red-500">{error}</p>}
+      {error && <p role="alert" className="text-danger">{error}</p>}
       <Button type="submit" disabled={loading}>
         {loading ? 'Menyimpan...' : 'Tambah Akun'}
       </Button>

@@ -9,6 +9,7 @@ import { RealtimeRefresh } from '@/components/realtime/RealtimeRefresh'
 import { PelangganList } from '@/components/pelanggan/PelangganList'
 import { Button } from '@/components/ui/button'
 import type { Pelanggan } from '@/lib/types'
+import { PageHeader } from '@/components/ui/page-header'
 
 /** See PESANAN_LIST_LIMIT in pesanan/page.tsx — same rationale, same cap. */
 const PELANGGAN_LIST_LIMIT = 500
@@ -35,21 +36,22 @@ export default async function PelangganPage() {
   const listTruncated = (pelangganCount ?? 0) > (pelangganList?.length ?? 0)
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <RealtimeRefresh table="pelanggan" />
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-lg font-semibold">Pelanggan</h2>
-          <p className="text-sm text-muted-foreground">
+      <PageHeader
+        title="Pelanggan"
+        description={
+          <>
             {pelangganCount ?? pelangganList?.length ?? 0} pelanggan terdaftar
-            {listTruncated &&
-              ` — menampilkan ${pelangganList?.length ?? 0}`}
-          </p>
-        </div>
-        <Link href="/pelanggan/baru">
-          <Button>+ Tambah Pelanggan</Button>
-        </Link>
-      </div>
+            {listTruncated && ` — menampilkan ${pelangganList?.length ?? 0}`}
+          </>
+        }
+        actions={
+          <Button nativeButton={false} render={<Link href="/pelanggan/baru" />}>
+            + Tambah Pelanggan
+          </Button>
+        }
+      />
       <PelangganList pelangganList={pelangganList ?? []} truncated={listTruncated} />
     </div>
   )

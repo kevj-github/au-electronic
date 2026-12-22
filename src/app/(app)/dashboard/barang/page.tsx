@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { Button } from '@/components/ui/button'
+import { PageHeader } from '@/components/ui/page-header'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getCurrentUser } from '@/lib/supabase/request-cache'
@@ -65,13 +67,15 @@ export default async function PenjualanBarangPage({
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <h2 className="text-lg font-semibold">Penjualan Barang</h2>
-        <Link href="/dashboard" className="text-sm text-muted-foreground hover:text-foreground">
-          ← Dashboard
-        </Link>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Penjualan Barang"
+        actions={
+          <Button variant="outline" nativeButton={false} render={<Link href="/dashboard" />}>
+            ← Dashboard
+          </Button>
+        }
+      />
       <PenjualanFilter
         search={cari ?? ''}
         from={filterFrom}
@@ -79,7 +83,7 @@ export default async function PenjualanBarangPage({
         defaultFrom={defaultFrom}
         defaultTo={defaultTo}
       />
-      <p className="text-sm text-muted-foreground">
+      <p className="text-muted-foreground">
         {totalRows} barang · tren dibanding periode sebelumnya yang sama panjang
       </p>
       <PenjualanBarangList rows={rows} page={page} totalPages={totalPages} />

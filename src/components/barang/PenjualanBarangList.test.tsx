@@ -47,13 +47,12 @@ describe('PenjualanBarangList', () => {
     row({ barang_id: null, kunci: 'solo & co', nama: 'Solo Co', qty: 5, qty_sebelumnya: 0 }),
   ]
 
-  it('renders both the mobile card list and the desktop table', () => {
+  it('renders one responsive table (restacked into cards by CSS on mobile)', () => {
     const { container } = render(<PenjualanBarangList rows={rows} page={1} totalPages={1} />)
-    expect(container.querySelector('.sm\\:hidden')).toBeTruthy()
-    expect(container.querySelector('table')).toBeTruthy()
-    expect(screen.getAllByText('Kabel HDMI')).toHaveLength(2)
-    expect(screen.getAllByText('baru')).toHaveLength(2)
-    expect(screen.getAllByText('▲ 20%')).toHaveLength(2)
+    expect(container.querySelectorAll('table')).toHaveLength(1)
+    expect(screen.getAllByText('Kabel HDMI')).toHaveLength(1)
+    expect(screen.getAllByText('baru')).toHaveLength(1)
+    expect(screen.getAllByText('▲ 20%')).toHaveLength(1)
   })
 
   it('links grouped rows by barang id and ungrouped rows by encoded key', () => {

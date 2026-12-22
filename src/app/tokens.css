@@ -1,0 +1,92 @@
+/*
+ * Design tokens — "AU Electronic Enhanced" design system (Design Studio,
+ * project "AU Electronic", brief 1).
+ *
+ * This file is the single source of truth for raw design values. Copy changes
+ * from Studio here verbatim; do not hand-edit values anywhere else. Components
+ * never read these values directly — globals.css maps them onto the shadcn
+ * semantic variables (--primary, --border, …) and the Tailwind theme
+ * (bg-surface-subtle, text-caption, h-control, rounded-card, …), and components
+ * use those utilities.
+ *
+ * The one deliberate deviation from the Studio export: --font-family-sans/mono
+ * put the self-hosted next/font variable first (see src/app/layout.tsx), since
+ * next/font registers IBM Plex under a hashed family name. The literal
+ * 'IBM Plex Sans'/'IBM Plex Mono' names stay in the stack as fallbacks.
+ */
+:root {
+  --color-surface-page: #fcfcfc;
+  --color-surface-subtle: #f4f7fa;
+  --color-surface-raised: #fbfcfe;
+  --color-text-default: #0f172a;
+  --color-text-muted: #566784;
+  --color-text-link: #155dfc;
+  --color-text-on-primary: #f9fafb;
+  --color-primary-default: #1e40af;
+  --color-primary-accent: #155dfc;
+  --color-primary-subtle: #dbe6fd;
+  --color-info-default: #0369a1;
+  --color-info-subtle: #e0f0fb;
+  --color-border-default: #d9e1ee;
+  --color-nav-active-bg: #e1e9fb;
+  --color-input-filled-bg: #e8f0fe;
+  --color-badge-neutral-bg: #e9eef7;
+  --color-danger-default: #b83a52;
+  --color-danger-subtle: #f6e5ea;
+  --color-warning-default: #a5601f;
+  --color-warning-subtle: #fbefd6;
+  --color-success-default: #0f766e;
+  --color-success-subtle: #d8f1ee;
+  --font-family-sans: var(--font-ibm-plex-sans), 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-family-mono: var(--font-ibm-plex-mono), 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-size-caption: 13px;
+  --font-size-body-sm: 15px;
+  --font-size-body: 16px;
+  --font-size-heading-section: 20px;
+  --font-size-heading-page: 28px;
+  --font-size-stat: 36px;
+  --font-size-display: 48px;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --radius-control: 6px;
+  --radius-card: 8px;
+  --radius-pill: 9999px;
+  --radius-none: 0px;
+  --border-width-hairline: 1px;
+  --border-width-focus: 2px;
+  --border-width-heavy: 4px;
+  --shadow-control: 0px 1px 2px 0px color-mix(in srgb, var(--color-text-default) 5%, transparent);
+  --shadow-floating: 0px 4px 12px 0px color-mix(in srgb, var(--color-primary-default) 30%, transparent);
+  --size-sidebar: 280px;
+  --size-topbar: 68px;
+  --size-control-height: 44px;
+  --size-icon: 20px;
+  --size-control-height-lg: 56px;
+  --size-content-max: 1200px;
+  --size-side-column: 320px;
+  --size-control-height-sm: 36px;
+  --size-field-narrow: 88px;
+  --size-field-basis: 140px;
+  --size-input-num: 120px;
+  --size-input-qty: 72px;
+  --size-table-min: 720px;
+  --size-col-price: 148px;
+  --size-col-wide: 150px;
+  --letter-spacing-wide: 0.08em;
+  --letter-spacing-tight: -0.02em;
+  --blur-lg: 16px;
+  --duration-base: 200ms;
+  --shadow-hard: 8px 8px 0px 0px var(--color-text-default);
+  --shadow-hard-sm: 4px 4px 0px 0px var(--color-text-default);
+  --shadow-hard-primary: 8px 8px 0px 0px var(--color-primary-default);
+}

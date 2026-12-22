@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { OrderForm } from '@/components/pesanan/OrderForm'
 import { getCurrentUser, getPesananLocked } from '@/lib/supabase/request-cache'
 import type { Pelanggan } from '@/lib/types'
+import { PageHeader } from '@/components/ui/page-header'
 
 export default async function PesananBaruPage() {
   const [user, pesananLocked] = await Promise.all([
@@ -20,8 +21,8 @@ export default async function PesananBaruPage() {
     .returns<Pelanggan[]>()
 
   return (
-    <div className="space-y-4">
-      <h2 className="text-lg font-semibold">Pesanan Baru</h2>
+    <div className="space-y-6">
+      <PageHeader title="Pesanan Baru" />
       <OrderForm
         pelangganList={pelangganList ?? []}
         isOwner={user.role === 'owner'}

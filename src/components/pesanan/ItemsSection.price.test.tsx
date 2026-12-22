@@ -286,7 +286,7 @@ describe('resync when the server price changes underneath the editor', () => {
 describe('otomatis badge', () => {
   const badges = () => screen.queryAllByText('otomatis')
 
-  it('shows a non-interactive badge in both layouts when the price was auto-filled', () => {
+  it('shows a non-interactive badge when the price was auto-filled', () => {
     render(
       <ItemsSection
         pesananId="p1"
@@ -296,8 +296,8 @@ describe('otomatis badge', () => {
         priceEditable
       />
     )
-    // Mobile card + desktop table row are both always mounted.
-    expect(badges()).toHaveLength(2)
+    // One responsive table serves every width, so the row — and its badge — renders once.
+    expect(badges()).toHaveLength(1)
     for (const b of badges()) {
       expect(b).toHaveAttribute('title', 'Harga diisi otomatis dari pesanan sebelumnya')
       expect(b.closest('button')).toBeNull()

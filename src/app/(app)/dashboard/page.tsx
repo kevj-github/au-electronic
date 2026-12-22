@@ -1,5 +1,9 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/empty-state'
+import { PageHeader, SectionTitle } from '@/components/ui/page-header'
+import { Stat } from '@/components/ui/stat'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getCurrentUser } from '@/lib/supabase/request-cache'
@@ -98,62 +102,40 @@ export default async function DashboardPage({
   return (
     <div className="space-y-6">
       <RealtimeRefresh table="pesanan" />
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <h2 className="text-lg font-semibold">Dashboard</h2>
-        <DashboardDateFilter />
-      </div>
+      <PageHeader title="Dashboard" actions={<DashboardDateFilter />} />
 
       {/* Summary cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="border rounded-lg p-4">
-          <p className="text-sm text-muted-foreground">
-            Pesanan {isDefaultPeriod ? 'Bulan Ini' : 'Periode'}
-          </p>
-          <p className="text-2xl font-semibold mt-1">{periodCount}</p>
-        </div>
-        <div className="border rounded-lg p-4">
-          <p className="text-sm text-muted-foreground">
-            Omzet {isDefaultPeriod ? 'Bulan Ini' : 'Periode'}
-          </p>
-          <p className="text-2xl font-semibold mt-1 text-blue-600">
-            {formatRupiah(periodRevenue)}
-          </p>
-        </div>
-        <div className="border rounded-lg p-4">
-          <p className="text-sm text-muted-foreground">Total Piutang</p>
-          <p className="text-2xl font-semibold mt-1 text-red-600">
-            {formatRupiah(totalPiutang)}
-          </p>
-        </div>
-        <div className="border rounded-lg p-4">
-          <p className="text-sm text-muted-foreground">Belum Lunas</p>
-          <p className="text-2xl font-semibold mt-1">{unpaidCount} pesanan</p>
-        </div>
+      <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 wide:grid-cols-4">
+        <Stat label={`Pesanan ${isDefaultPeriod ? 'Bulan Ini' : 'Periode'}`} value={periodCount} />
+        <Stat
+          label={`Omzet ${isDefaultPeriod ? 'Bulan Ini' : 'Periode'}`}
+          value={formatRupiah(periodRevenue)}
+          tone="link"
+        />
+        <Stat label="Total Piutang" value={formatRupiah(totalPiutang)} tone="danger" />
+        <Stat label="Belum Lunas" value={`${unpaidCount} pesanan`} />
       </div>
 
-      <Link
-        href="/dashboard/barang"
-        className="inline-block text-sm font-medium text-blue-600 hover:underline"
-      >
+      <Button variant="outline" nativeButton={false} render={<Link href="/dashboard/barang" />}>
         Lihat Penjualan Barang →
-      </Link>
+      </Button>
 
       {/* Piutang list */}
-      <div>
-        <h3 className="font-medium mb-3">Tagihan Belum Lunas (terlama dulu)</h3>
+      <section className="space-y-3">
+        <SectionTitle>Tagihan Belum Lunas (terlama dulu)</SectionTitle>
         {piutangRows.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Semua pesanan sudah lunas.</p>
+          <EmptyState message="Semua pesanan sudah lunas." />
         ) : (
           <>
             {piutangTruncated && (
-              <p className="text-sm text-muted-foreground mb-2">
+              <p className="text-muted-foreground">
                 Menampilkan {piutangRows.length} tagihan terlama dari {unpaidCount}.
               </p>
             )}
             <OrderList rows={piutangRows} isOwner />
           </>
         )}
-      </div>
+      </section>
 
       <UsulanKemiripanSection
         usulan={usulan}

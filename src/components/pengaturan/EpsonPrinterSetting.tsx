@@ -67,8 +67,8 @@ export function EpsonPrinterSetting({ name: initialName }: EpsonPrinterSettingPr
   return (
     <div className="space-y-3">
       <div>
-        <p className="text-sm font-medium">Printer Epson (Cetak Epson)</p>
-        <p className="text-xs text-muted-foreground mt-0.5">
+        <p className="font-medium">Printer Epson (Cetak Epson)</p>
+        <p className="mt-0.5 text-caption text-muted-foreground">
           Nama printer LX-310 di komputer ini. Gunakan Deteksi untuk memilih dari daftar.
         </p>
       </div>
@@ -77,7 +77,7 @@ export function EpsonPrinterSetting({ name: initialName }: EpsonPrinterSettingPr
           value={name}
           onChange={(e) => handleNameChange(e.target.value)}
           placeholder="EPSON LX-310"
-          className="max-w-xs"
+          className="sm:max-w-xs"
         />
         <Button type="button" variant="outline" size="sm" onClick={handleDetect} disabled={detecting}>
           <Search className="size-4 mr-1.5" />
@@ -106,8 +106,8 @@ export function EpsonPrinterSetting({ name: initialName }: EpsonPrinterSettingPr
           ))}
         </div>
       )}
-      {status && <p className="text-xs text-green-600">{status}</p>}
-      {error && <p className="text-xs text-red-500">{error}</p>}
+      {status && <p role="status" className="text-caption text-success">{status}</p>}
+      {error && <p role="alert" className="text-caption text-danger">{error}</p>}
     </div>
   )
 }

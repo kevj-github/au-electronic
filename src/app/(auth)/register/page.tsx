@@ -31,11 +31,11 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <Card className="w-full max-w-sm">
+    <div className="flex min-h-dvh items-center justify-center bg-surface-subtle p-4">
+      <Card className="w-full max-w-sm shadow-floating">
         <CardHeader>
-          <CardTitle className="text-2xl text-center">AU Electronic</CardTitle>
-          <p className="text-center text-sm text-muted-foreground">
+          <CardTitle className="text-center text-heading-page font-bold tracking-tight">AU Electronic</CardTitle>
+          <p className="text-center text-muted-foreground">
             Daftar sebagai pemilik (hanya untuk pengaturan awal)
           </p>
         </CardHeader>
@@ -60,14 +60,14 @@ export default function RegisterPage() {
                 autoComplete="new-password"
               />
             </div>
-            {error && <p className="text-sm text-red-500">{error}</p>}
+            {error && <p role="alert" className="text-danger">{error}</p>}
             <Button type="submit" className="w-full" disabled={loading}>
               {loading ? 'Mendaftar...' : 'Daftar'}
             </Button>
           </form>
-          <p className="text-center text-sm text-muted-foreground mt-4">
+          <p className="mt-4 text-center text-muted-foreground">
             Sudah punya akun?{' '}
-            <Link href="/login" className="underline">
+            <Link href="/login" className="text-link underline-offset-4 hover:underline">
               Masuk
             </Link>
           </p>

@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getCurrentUser } from '@/lib/supabase/request-cache'
 import { PelangganForm } from '@/components/pelanggan/PelangganForm'
 import type { Pelanggan } from '@/lib/types'
+import { PageHeader } from '@/components/ui/page-header'
 
 export default async function EditPelangganPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -18,8 +19,8 @@ export default async function EditPelangganPage({ params }: { params: Promise<{ 
   if (!pelanggan) notFound()
 
   return (
-    <div className="space-y-4">
-      <h2 className="text-lg font-semibold">Edit Pelanggan</h2>
+    <div className="space-y-6">
+      <PageHeader title="Edit Pelanggan" />
       <PelangganForm pelanggan={pelanggan} />
     </div>
   )

@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { SectionTitle } from '@/components/ui/page-header'
 import { jawabUsulan } from '@/app/(app)/dashboard/usulan-actions'
 import type { Database } from '@/lib/database.types'
 
@@ -37,8 +38,8 @@ export function UsulanKemiripanSection({
   if (gagal) {
     return (
       <section>
-        <h3 className="font-medium">Barang yang mungkin sama</h3>
-        <p role="alert" className="text-sm text-red-600">
+        <SectionTitle>Barang yang mungkin sama</SectionTitle>
+        <p role="alert" className="text-sm text-danger">
           Gagal memuat pertanyaan. Muat ulang halaman.
         </p>
       </section>
@@ -78,17 +79,17 @@ export function UsulanKemiripanSection({
 
   return (
     <section>
-      <h3 className="font-medium">Barang yang mungkin sama</h3>
+      <SectionTitle>Barang yang mungkin sama</SectionTitle>
       <p className="text-sm text-muted-foreground mb-3">{total} pertanyaan menunggu</p>
       <div className="space-y-3">
         {visible.map((u) => (
-          <div key={u.id} className="border rounded-lg p-4 space-y-3">
+          <div key={u.id} className="space-y-3 rounded-card border border-border bg-card p-5">
             <div className="grid gap-3 sm:grid-cols-2">
               <Kandidat nama={u.nama_a ?? u.kunci_a} ejaan={u.ejaan_a} terjual={u.terjual_a} />
               <Kandidat nama={u.nama_b ?? u.kunci_b} ejaan={u.ejaan_b} terjual={u.terjual_b} />
             </div>
             {errors[u.id] ? (
-              <p role="alert" className="text-sm text-red-600">
+              <p role="alert" className="text-sm text-danger">
                 {errors[u.id]}
               </p>
             ) : null}

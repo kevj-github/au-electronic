@@ -66,7 +66,7 @@ export function ResetChecklistButton({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      {error && <span className="text-xs text-red-500">{error}</span>}
+      {error && <span className="text-xs text-danger">{error}</span>}
     </span>
   )
 }

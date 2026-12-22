@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Pagination } from '@/components/ui/pagination'
 import { EmptyState } from '@/components/ui/empty-state'
+import { Table, TableBody, TableCard, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
 export interface PenjualanRow {
   barang_id: string | null
@@ -25,8 +26,8 @@ export function trendLabel(qty: number, qtySebelumnya: number): string {
 }
 
 function trendClass(label: string) {
-  if (label.startsWith('▲') || label === 'baru') return 'text-green-600'
-  if (label.startsWith('▼')) return 'text-red-600'
+  if (label.startsWith('▲') || label === 'baru') return 'text-success'
+  if (label.startsWith('▼')) return 'text-danger'
   return 'text-muted-foreground'
 }
 
@@ -58,60 +59,39 @@ export function PenjualanBarangList({ rows, page, totalPages }: Props) {
 
   return (
     <div className="space-y-3">
-      {/* Mobile: card list */}
-      <div className="space-y-2 sm:hidden">
-        {rows.map((r) => {
-          const t = trendLabel(r.qty, r.qty_sebelumnya)
-          return (
-            <Link
-              key={r.barang_id ?? r.kunci}
-              href={detailHref(r)}
-              className="block border rounded-lg p-3 space-y-1"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <span className="font-medium break-words min-w-0">{r.nama}</span>
-                <span className={`text-sm whitespace-nowrap ${trendClass(t)}`}>{t}</span>
-              </div>
-              <p className="text-sm text-muted-foreground">
-                {r.qty} terjual · {r.jumlah_pesanan} pesanan · {r.jumlah_pelanggan} pelanggan
-              </p>
-            </Link>
-          )
-        })}
-      </div>
-
-      {/* Desktop: table */}
-      <div className="hidden sm:block border rounded-lg overflow-hidden overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="bg-gray-50 border-b">
+      <TableCard>
+        <Table>
+          <TableHeader>
             <tr>
-              <th className="text-left px-4 py-3 font-medium">Barang</th>
-              <th className="text-right px-4 py-3 font-medium">Terjual</th>
-              <th className="text-right px-4 py-3 font-medium">Tren</th>
-              <th className="text-right px-4 py-3 font-medium">Pesanan</th>
-              <th className="text-right px-4 py-3 font-medium">Pelanggan</th>
+              <TableHead>Barang</TableHead>
+              <TableHead align="end">Terjual</TableHead>
+              <TableHead align="end">Tren</TableHead>
+              <TableHead align="end">Pesanan</TableHead>
+              <TableHead align="end">Pelanggan</TableHead>
             </tr>
-          </thead>
-          <tbody className="divide-y">
+          </TableHeader>
+          <TableBody>
             {rows.map((r) => {
               const t = trendLabel(r.qty, r.qty_sebelumnya)
               return (
-                <tr key={r.barang_id ?? r.kunci} className="hover:bg-gray-50">
-                  <td className="px-4 py-3">
-                    <Link href={detailHref(r)} className="font-medium hover:underline">
+                <TableRow key={r.barang_id ?? r.kunci}>
+                  <TableCell cell="primary">
+                    <Link href={detailHref(r)} className="font-medium break-words hover:underline">
                       {r.nama}
                     </Link>
-                  </td>
-                  <td className="px-4 py-3 text-right">{r.qty}</td>
-                  <td className={`px-4 py-3 text-right ${trendClass(t)}`}>{t}</td>
-                  <td className="px-4 py-3 text-right">{r.jumlah_pesanan}</td>
-                  <td className="px-4 py-3 text-right">{r.jumlah_pelanggan}</td>
-                </tr>
+                  </TableCell>
+                  <TableCell label="Terjual" align="end" className="font-mono">{r.qty}</TableCell>
+                  <TableCell cell="action" align="end" className={`whitespace-nowrap ${trendClass(t)}`}>
+                    {t}
+                  </TableCell>
+                  <TableCell label="Pesanan" align="end" className="font-mono">{r.jumlah_pesanan}</TableCell>
+                  <TableCell label="Pelanggan" align="end" className="font-mono">{r.jumlah_pelanggan}</TableCell>
+                </TableRow>
               )
             })}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </TableCard>
 
       <Pagination page={page} totalPages={totalPages} onPageChange={goToPage} />
     </div>

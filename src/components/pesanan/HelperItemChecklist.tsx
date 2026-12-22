@@ -53,7 +53,7 @@ function HelperItemChecklistImpl({ itemId, qty, jumlahDiambil, disabled = false 
   }
 
   return (
-    <div className="inline-flex items-center gap-1.5">
+    <div className="inline-flex items-center gap-2">
       <Checkbox
         checked={checked}
         disabled={loading || disabled}
@@ -73,7 +73,7 @@ function HelperItemChecklistImpl({ itemId, qty, jumlahDiambil, disabled = false 
         disabled={loading || disabled}
         placeholder="0"
         aria-label="Jumlah diambil"
-        className="h-7 w-14 text-xs text-right px-1.5"
+        className="w-input-qty px-2 text-center font-mono"
       />
     </div>
   )

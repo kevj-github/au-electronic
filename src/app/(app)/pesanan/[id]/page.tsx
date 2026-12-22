@@ -1,4 +1,8 @@
 import { notFound, redirect } from 'next/navigation'
+import Link from 'next/link'
+import { AlertTriangle, Check } from 'lucide-react'
+import { format } from 'date-fns'
+import { id as idLocale } from 'date-fns/locale'
 import { createClient } from '@/lib/supabase/server'
 import { getCurrentUser, getPesananLocked } from '@/lib/supabase/request-cache'
 import { RealtimeRefresh } from '@/components/realtime/RealtimeRefresh'
@@ -12,15 +16,14 @@ import { PaymentModal } from '@/components/pesanan/PaymentModal'
 import { DeletePaymentButton } from '@/components/pesanan/DeletePaymentButton'
 import { ItemsSection } from '@/components/pesanan/ItemsSection'
 import { ResetChecklistButton } from '@/components/pesanan/ResetChecklistButton'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { SectionTitle } from '@/components/ui/page-header'
+import { Field, MetaList, Panel, PanelHead, PanelLabel, PanelRule } from '@/components/ui/panel'
 import { buildInvoiceData, type InvoiceData } from '@/lib/invoice-data'
 import { DETAIL_ITEM_COLUMNS, itemsEmbed, pembayaranEmbed } from '@/lib/pesanan-select'
 import { formatRupiah, hitungSaldo } from '@/lib/utils'
-import { Button } from '@/components/ui/button'
-import { Check } from 'lucide-react'
-import { format } from 'date-fns'
-import { id as idLocale } from 'date-fns/locale'
 import type { Pesanan, ItemPesananHelper, ItemPesananOwner, PembayaranOwner, Pelanggan, StatusPesanan } from '@/lib/types'
-import Link from 'next/link'
 
 type HelperItem = Pick<ItemPesananHelper, 'id' | 'nama_barang' | 'qty' | 'diambil_oleh_helper' | 'jumlah_diambil'>
 type OwnerItem = ItemPesananOwner
@@ -156,186 +159,224 @@ export default async function PesananDetailPage({
     }
   })
 
+  const namaPelanggan = pesanan.pelanggan?.nama ?? pesanan.nama_pelanggan ?? '—'
+  const tanggalPesanan = format(new Date(pesanan.created_at), 'd MMMM yyyy', { locale: idLocale })
+  // Helpers never receive telepon (it is not in their select), so it can only
+  // appear for owners.
+  const pelangganMeta = [
+    ...(isOwner && pesanan.pelanggan?.telepon
+      ? [{ label: 'Telepon', value: pesanan.pelanggan.telepon, mono: true }]
+      : []),
+    ...(pesanan.pelanggan?.alamat ? [{ label: 'Wilayah', value: pesanan.pelanggan.alamat }] : []),
+  ]
+  // Same rule the documents use: an item counts as unpriced at harga ≤ 0.
+  const hargaBelumDiisiCount = invoiceData
+    ? invoiceData.items.filter((item) => item.hargaSatuan <= 0).length
+    : 0
+  const belumDicekCount = totalItems - dicekCount
+  const belumAdaHarga = totalPesanan === 0 && pembayaranList.length === 0
+
   return (
-    <div className="space-y-6 max-w-3xl">
+    <div className="flex flex-col gap-6">
       <RealtimeRefresh table="pesanan" filter={{ column: 'id', value: pesanan.id }} />
 
-      {/* Header */}
-      <div className="flex items-start justify-between flex-wrap gap-3">
-        <div>
-          <div className="flex items-center gap-3">
-            <h2 className="text-lg font-semibold font-mono">{pesanan.kode_pesanan}</h2>
+      {/* Header — see `.order-head` in globals.css for the responsive grid. */}
+      <section className="order-head" aria-label="Ringkasan pesanan">
+        <div data-area="title">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="font-mono text-heading-page font-bold tracking-tight wrap-anywhere">
+              {pesanan.kode_pesanan}
+            </h1>
             <StatusBadge status={pesanan.status} />
           </div>
-          <p className="text-sm text-muted-foreground mt-1">
-            {format(new Date(pesanan.created_at), 'd MMMM yyyy', { locale: idLocale })}
-          </p>
-          {isOwner && (
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-1.5">
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-muted-foreground">Tgl. Pengiriman:</span>
-                <TanggalPengirimanEditor
-                  pesananId={pesanan.id}
-                  initialValue={pesanan.tanggal_pengiriman}
-                  locked={statusLocked}
-                />
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-muted-foreground">Pengiriman:</span>
-                <PengirimanEditor
-                  pesananId={pesanan.id}
-                  initialValue={pesanan.pengiriman}
-                  locked={statusLocked}
-                />
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-muted-foreground">Colly:</span>
-                <CollyEditor pesananId={pesanan.id} initialValue={pesanan.colly} locked={statusLocked} />
-              </div>
-            </div>
-          )}
+          <p className="mt-1 text-muted-foreground">{tanggalPesanan}</p>
         </div>
-        <div className="flex gap-2 flex-wrap">
-          {isOwner && invoiceData && (
-            <DocumentButtons
-              pesananId={pesanan.id}
-              data={invoiceData}
-              belumDicekCount={totalItems - dicekCount}
-            />
-          )}
-          {isOwner && (
+
+        {/* Tablet/phone: the customer card replaces the order code. */}
+        <Panel data-area="customer" aria-label="Pelanggan">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <PanelLabel>Pelanggan</PanelLabel>
+            <StatusBadge status={pesanan.status} />
+          </div>
+          <h1 className="text-heading-section font-medium">{namaPelanggan}</h1>
+          <p className="text-muted-foreground">
+            <span className="font-mono">{pesanan.kode_pesanan}</span> · {tanggalPesanan}
+          </p>
+          <MetaList items={pelangganMeta} />
+        </Panel>
+
+        {isOwner && (
+          <div data-area="shipping" className="flex flex-wrap gap-4">
+            <Field label="Tgl. Pengiriman" data-field="date">
+              <TanggalPengirimanEditor
+                pesananId={pesanan.id}
+                initialValue={pesanan.tanggal_pengiriman}
+                locked={statusLocked}
+              />
+            </Field>
+            <Field label="Pengiriman" data-field="ship">
+              <PengirimanEditor
+                pesananId={pesanan.id}
+                initialValue={pesanan.pengiriman}
+                locked={statusLocked}
+              />
+            </Field>
+            <Field label="Colly" data-field="colly" className="w-field-narrow">
+              <CollyEditor pesananId={pesanan.id} initialValue={pesanan.colly} locked={statusLocked} />
+            </Field>
+          </div>
+        )}
+
+        {isOwner && (belumDicekCount > 0 || hargaBelumDiisiCount > 0) && (
+          <div data-area="warn" className="flex flex-wrap gap-2" role="status">
+            {belumDicekCount > 0 && (
+              <Badge variant="warning">
+                <AlertTriangle />
+                {belumDicekCount} item belum dicek.
+              </Badge>
+            )}
+            {hargaBelumDiisiCount > 0 && (
+              <Badge variant="warning">
+                <AlertTriangle />
+                Ada {hargaBelumDiisiCount} item yang harga satuannya belum diisi.
+              </Badge>
+            )}
+          </div>
+        )}
+
+        {isOwner && (
+          <div
+            data-area="actions"
+            className="flex flex-wrap items-center gap-x-3 gap-y-2 [&>button]:max-sm:flex-[1_1_var(--size-field-basis)]"
+          >
+            {invoiceData && <DocumentButtons pesananId={pesanan.id} data={invoiceData} />}
             <StatusTransitionButtons
               pesananId={pesanan.id}
               nextStatuses={nextStatuses}
               statusLabel={statusLabel}
             />
-          )}
-        </div>
-      </div>
-
-      {/* Pelanggan */}
-      <div className="border rounded-lg p-4 space-y-1">
-        <p className="text-sm font-medium text-muted-foreground">Pelanggan</p>
-        <p className="font-medium">
-          {pesanan.pelanggan?.nama ?? pesanan.nama_pelanggan ?? '—'}
-        </p>
-        {isOwner && pesanan.pelanggan?.telepon && (
-          <p className="text-sm text-muted-foreground">{pesanan.pelanggan.telepon}</p>
-        )}
-        {pesanan.pelanggan?.alamat && (
-          <p className="text-sm text-muted-foreground">{pesanan.pelanggan.alamat}</p>
-        )}
-      </div>
-
-      {/* Line items */}
-      <div className="space-y-3">
-        <h3 className="font-medium">Item Pesanan</h3>
-
-        <div className="space-y-1.5 text-sm">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-muted-foreground">
-              {diambilCount}/{totalItems} diambil dari etalase
-            </span>
-            {!isLocked && (
-              <ResetChecklistButton
-                pesananId={pesanan.id}
-                target="helper"
-                label="Reset Diambil"
-                confirmTitle="Reset checklist pengambilan?"
-                confirmDescription="Semua tanda centang pengambilan dari etalase akan dihapus."
-              />
-            )}
           </div>
-          {isOwner && (
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-muted-foreground">
-                {dicekCount}/{totalItems} dicek pemilik
-              </span>
-              {!statusLocked && (
-                <ResetChecklistButton
-                  pesananId={pesanan.id}
-                  target="owner"
-                  label="Reset Dicek"
-                  confirmTitle="Reset checklist pemeriksaan pemilik?"
-                  confirmDescription="Semua tanda centang pemeriksaan pemilik akan dihapus."
-                />
-              )}
-            </div>
-          )}
-        </div>
+        )}
+      </section>
 
-        <ItemsSection
-          pesananId={pesanan.id}
-          items={sectionItems}
-          isOwner={isOwner}
-          isLocked={isLocked}
-          priceEditable={isOwner && !statusLocked}
-        />
-      </div>
-
-      {/* Payment recording — owner only */}
-      {isOwner && (
-        <div className="border rounded-lg p-4 space-y-2">
-          <div className="flex items-center justify-between">
-            <h3 className="font-medium">Pembayaran</h3>
-            {sisaTagihan > 0 && (
-              <PaymentModal pesananId={pesanan.id} sisaTagihan={sisaTagihan} />
-            )}
-          </div>
-          {pembayaranList.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Belum ada pembayaran.</p>
-          ) : (
-            <div className="space-y-1">
-              {pembayaranList.map((p) => (
-                <div key={p.id} className="flex justify-between items-center text-sm">
+      <div className="grid items-start gap-6 wide:grid-cols-[minmax(0,1fr)_var(--size-side-column)]">
+        {/* Line items */}
+        <section aria-labelledby="items-title" className="flex min-w-0 flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <SectionTitle id="items-title">Item Pesanan</SectionTitle>
+            <div className="flex flex-wrap gap-x-6 gap-y-2 max-sm:w-full max-sm:flex-col">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-muted-foreground">
+                  {diambilCount}/{totalItems} diambil dari etalase
+                </span>
+                {!isLocked && (
+                  <ResetChecklistButton
+                    pesananId={pesanan.id}
+                    target="helper"
+                    label="Reset Diambil"
+                    confirmTitle="Reset checklist pengambilan?"
+                    confirmDescription="Semua tanda centang pengambilan dari etalase akan dihapus."
+                  />
+                )}
+              </div>
+              {isOwner && (
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="text-muted-foreground">
-                    {format(new Date(p.dibayar_pada), 'd MMM yyyy', { locale: idLocale })} ·{' '}
-                    {p.metode}
-                    {p.catatan ? ` · ${p.catatan}` : ''}
+                    {dicekCount}/{totalItems} dicek pemilik
                   </span>
-                  <div className="flex items-center gap-3">
-                    <span className="font-mono">{formatRupiah(p.jumlah)}</span>
-                    <DeletePaymentButton pembayaranId={p.id} />
-                  </div>
+                  {!statusLocked && (
+                    <ResetChecklistButton
+                      pesananId={pesanan.id}
+                      target="owner"
+                      label="Reset Dicek"
+                      confirmTitle="Reset checklist pemeriksaan pemilik?"
+                      confirmDescription="Semua tanda centang pemeriksaan pemilik akan dihapus."
+                    />
+                  )}
                 </div>
-              ))}
-            </div>
-          )}
-          <div className="border-t pt-2 flex justify-between font-medium">
-            <span>Sisa Tagihan</span>
-            <span className={
-              totalPesanan === 0 && pembayaranList.length === 0
-                ? 'text-muted-foreground text-sm font-normal'
-                : sisaTagihan === 0
-                  ? 'text-green-600 inline-flex items-center gap-1'
-                  : 'font-mono'
-            }>
-              {totalPesanan === 0 && pembayaranList.length === 0 ? (
-                'Belum ada harga'
-              ) : sisaTagihan === 0 ? (
-                <>
-                  <Check className="size-4" /> Lunas
-                </>
-              ) : (
-                formatRupiah(sisaTagihan)
               )}
-            </span>
+            </div>
           </div>
-        </div>
-      )}
 
-      {/* Notes */}
-      {pesanan.catatan && (
-        <div className="border rounded-lg p-4">
-          <p className="text-sm font-medium text-muted-foreground mb-1">Catatan</p>
-          <p className="text-sm">{pesanan.catatan}</p>
-        </div>
-      )}
+          <ItemsSection
+            pesananId={pesanan.id}
+            items={sectionItems}
+            isOwner={isOwner}
+            isLocked={isLocked}
+            priceEditable={isOwner && !statusLocked}
+          />
+        </section>
 
-      <div className="flex gap-2">
-        <Link href="/pesanan">
-          <Button variant="outline">← Kembali</Button>
-        </Link>
+        <aside className="flex flex-col gap-4 wide:sticky wide:top-6">
+          {/* Wide screens only — below `wide` the header's customer card shows this. */}
+          <Panel aria-labelledby="cust-title" className="max-wide:hidden">
+            <PanelLabel id="cust-title">Pelanggan</PanelLabel>
+            <p className="text-heading-section font-medium">{namaPelanggan}</p>
+            <MetaList items={pelangganMeta} />
+          </Panel>
+
+          {/* Payment recording — owner only */}
+          {isOwner && (
+            <Panel aria-labelledby="pay-title">
+              <PanelHead>
+                <SectionTitle id="pay-title">Pembayaran</SectionTitle>
+                {sisaTagihan > 0 && (
+                  <PaymentModal pesananId={pesanan.id} sisaTagihan={sisaTagihan} />
+                )}
+              </PanelHead>
+              {pembayaranList.length === 0 ? (
+                <p className="text-muted-foreground">Belum ada pembayaran.</p>
+              ) : (
+                <ul className="flex flex-col gap-2">
+                  {pembayaranList.map((p) => (
+                    <li key={p.id} className="flex items-start justify-between gap-3">
+                      <span className="min-w-0 text-muted-foreground">
+                        {format(new Date(p.dibayar_pada), 'd MMM yyyy', { locale: idLocale })} ·{' '}
+                        {p.metode}
+                        {p.catatan ? ` · ${p.catatan}` : ''}
+                      </span>
+                      <span className="flex shrink-0 items-center gap-3">
+                        <span className="font-mono">{formatRupiah(p.jumlah)}</span>
+                        <DeletePaymentButton pembayaranId={p.id} />
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <PanelRule>
+                <span className="font-medium">Sisa Tagihan</span>
+                {/* An order with no prices yet is not "Lunas" — see CLAUDE.md. */}
+                {belumAdaHarga ? (
+                  <span className="text-muted-foreground">Belum ada harga</span>
+                ) : sisaTagihan === 0 ? (
+                  <span className="inline-flex items-center gap-1 font-semibold text-success">
+                    <Check className="size-4" /> Lunas
+                  </span>
+                ) : (
+                  <span className="font-mono text-heading-section font-semibold">
+                    {formatRupiah(sisaTagihan)}
+                  </span>
+                )}
+              </PanelRule>
+            </Panel>
+          )}
+
+          {pesanan.catatan && (
+            <Panel aria-labelledby="note-title">
+              <PanelLabel id="note-title">Catatan</PanelLabel>
+              <p className="whitespace-pre-line">{pesanan.catatan}</p>
+            </Panel>
+          )}
+
+          <Button
+            variant="outline"
+            nativeButton={false}
+            render={<Link href="/pesanan" />}
+            className="self-start"
+          >
+            ← Kembali
+          </Button>
+        </aside>
       </div>
     </div>
   )

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { updateTanggalPengiriman } from '@/app/(app)/pesanan/actions'
+import { controlClassName } from '@/components/ui/control'
 
 interface TanggalPengirimanEditorProps {
   pesananId: string
@@ -38,7 +39,7 @@ export function TanggalPengirimanEditor({ pesananId, initialValue, locked }: Tan
       onChange={(e) => setValue(e.target.value)}
       onBlur={handleBlur}
       disabled={saving || locked}
-      className="border rounded-md px-2 py-1 text-sm h-8 disabled:opacity-50"
+      className={controlClassName}
       aria-label="Tanggal pengiriman"
     />
   )

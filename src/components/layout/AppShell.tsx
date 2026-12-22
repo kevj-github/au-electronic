@@ -13,15 +13,21 @@ interface AppShellProps {
   children: React.ReactNode
 }
 
+/**
+ * Holds the sidebar's open state (shared by the menu button and the panel) and
+ * lays out the full-width page: the sidebar overlays content rather than
+ * taking a column. `pb-24` keeps the fixed "Pesanan Baru" FAB from covering
+ * the last row of content.
+ */
 export function AppShell({ role, nama, pesananLocked, children }: AppShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
   return (
-    <div className="flex min-h-screen bg-gray-50">
-      <Sidebar role={role} nama={nama} open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
-      <div className="flex-1 flex flex-col min-w-0">
-        <TopBar title="AU Electronic" onMenuClick={() => setSidebarOpen(true)} />
-        <main className="flex-1 p-4 sm:p-6 pb-24 sm:pb-6">{children}</main>
+    <div className="min-h-screen">
+      <Sidebar role={role} nama={nama} open={sidebarOpen} onOpenChange={setSidebarOpen} />
+      <div className="flex min-w-0 flex-col">
+        <TopBar title="AU Electronic" />
+        <main className="w-full flex-1 p-4 pb-24 sm:p-6 sm:pb-24">{children}</main>
       </div>
       <NewOrderFab role={role} pesananLocked={pesananLocked} />
     </div>

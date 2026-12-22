@@ -8,10 +8,16 @@ import {
   deleteItemFromPesanan,
   updateItemHarga,
 } from '@/app/(app)/pesanan/actions'
-import { ItemRowMobile } from './ItemRowMobile'
-import { ItemRowDesktop } from './ItemRowDesktop'
-import { AddItemFormMobile } from './AddItemFormMobile'
-import { AddItemFormDesktop } from './AddItemFormDesktop'
+import { ItemRow } from './ItemRow'
+import { AddItemForm } from './AddItemForm'
+import {
+  Table,
+  TableBody,
+  TableCard,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import { formatRupiah, parseThousandsInput } from '@/lib/utils'
 import {
   emptyAdd,
@@ -83,11 +89,10 @@ export function ItemsSection({ pesananId, items, isOwner, isLocked, priceEditabl
     })
   }
 
-  // Refs for mobile keyboard navigation (Enter key: qty → nama → save/add)
+  // Refs for keyboard navigation (Enter key: qty → nama → save/add)
   const newQtyRef = useRef<HTMLInputElement>(null)
   const newNamaRef = useRef<HTMLInputElement>(null)
   const editQtyRef = useRef<HTMLInputElement>(null)
-  const editNamaRef = useRef<HTMLInputElement>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [loadingId, setLoadingId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -173,83 +178,44 @@ export function ItemsSection({ pesananId, items, isOwner, isLocked, priceEditabl
   const totalCols = (isOwner ? 3 : 0) + 3 + (!isLocked ? 1 : 0)
 
   return (
-    <div className="space-y-3">
-      {error && <p className="text-sm text-red-500">{error}</p>}
+    <div className="flex flex-col gap-3">
+      {error && (
+        <p role="alert" className="text-sm text-danger">
+          {error}
+        </p>
+      )}
 
-      {/* Mobile: card list */}
-      <div className="space-y-2 sm:hidden">
-        {items.map((item) => (
-          <ItemRowMobile
-            key={item.id}
-            item={item}
-            isOwner={isOwner}
-            isLocked={isLocked}
-            priceEditable={priceEditable}
-            isEditing={editingId === item.id}
-            editState={editState}
-            editQtyRef={editQtyRef}
-            editNamaRef={editNamaRef}
-            onEditQtyChange={(value) => setEditState((s) => ({ ...s, qty: value }))}
-            onEditNamaChange={(value) => setEditState((s) => ({ ...s, nama_barang: value }))}
-            onSaveEdit={() => saveEdit(item.id)}
-            onCancelEdit={cancelEdit}
-            isDeleting={deletingId === item.id}
-            onStartEdit={() => startEdit(item)}
-            onStartDelete={() => setDeletingId(item.id)}
-            onCancelDelete={() => setDeletingId(null)}
-            onConfirmDelete={() => confirmDelete(item.id)}
-            isLoading={loadingId === item.id}
-            rawPriceValue={rawPrice(item, prices)}
-            numPriceValue={numPrice(item, prices)}
-            subtotalValue={subtotalOf(item, prices)}
-            isSavingPrice={savingPriceIds.has(item.id)}
-            onPriceChange={(value) => setPrice(item.id, value)}
-            onPriceBlur={() => savePrice(item)}
-          />
-        ))}
-
-        {/* Order total — owner only */}
-        {isOwner && items.length > 0 && (
-          <div className="flex items-center justify-between px-3 py-2 border rounded-lg bg-gray-50">
-            <span className="text-sm font-medium">Total</span>
-            <span className="font-mono text-sm font-semibold">{formatRupiah(grandTotal)}</span>
-          </div>
-        )}
-
-        {/* Add item form — mobile */}
-        {!isLocked && (
-          <AddItemFormMobile
-            addingNew={addingNew}
-            newItem={newItem}
-            newQtyRef={newQtyRef}
-            newNamaRef={newNamaRef}
-            onQtyChange={(value) => setNewItem((s) => ({ ...s, qty: value }))}
-            onNamaChange={(value) => setNewItem((s) => ({ ...s, nama_barang: value }))}
-            onSave={saveNewItem}
-            onCancel={() => { setAddingNew(false); setNewItem(emptyAdd) }}
-            onStartAdding={() => setAddingNew(true)}
-            isSaving={loadingId === 'new'}
-          />
-        )}
-      </div>
-
-      {/* Desktop: table */}
-      <div className="hidden sm:block border rounded-lg overflow-hidden overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="bg-gray-50 border-b">
-            <tr>
-              {isOwner && <th className="w-10 px-3 py-2"></th>}
-              <th className="text-right px-4 py-2 font-medium w-16">Qty</th>
-              <th className="text-left px-4 py-2 font-medium">Nama Barang</th>
-              {isOwner && <th className="text-right px-4 py-2 font-medium">Harga Satuan</th>}
-              {isOwner && <th className="text-right px-4 py-2 font-medium">Subtotal</th>}
-              <th className="w-28 px-3 py-2"></th>
-              {!isLocked && <th className="w-16 px-4 py-2"></th>}
-            </tr>
-          </thead>
-          <tbody className="divide-y">
+      {/*
+        One table for every width: below the tablet breakpoint the shared Table
+        restacks each row into a card, so there is no second mobile list to keep
+        in step (and nothing rendered twice per keystroke).
+      */}
+      <TableCard>
+        <Table head="caps">
+          <TableHeader>
+            <TableRow hover={false}>
+              {isOwner && (
+                <TableHead className="w-control-lg pr-0">
+                  <span className="sr-only">Dicek pemilik</span>
+                </TableHead>
+              )}
+              <TableHead align="end" className="w-input-qty">Qty</TableHead>
+              <TableHead>Nama Barang</TableHead>
+              {isOwner && <TableHead align="end" className="w-col-price">Harga Satuan</TableHead>}
+              {isOwner && <TableHead align="end" className="w-col-wide">Subtotal</TableHead>}
+              <TableHead className="w-col-wide">
+                <span className="sr-only">Diambil</span>
+              </TableHead>
+              {!isLocked && (
+                <TableHead className="w-field-narrow">
+                  <span className="sr-only">Aksi</span>
+                </TableHead>
+              )}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {items.map((item) => (
-              <ItemRowDesktop
+              <ItemRow
                 key={item.id}
                 item={item}
                 isOwner={isOwner}
@@ -277,35 +243,36 @@ export function ItemsSection({ pesananId, items, isOwner, isLocked, priceEditabl
                 onPriceBlur={() => savePrice(item)}
               />
             ))}
+          </TableBody>
+        </Table>
 
-            {/* Add item row — desktop */}
-            {!isLocked && (
-              <AddItemFormDesktop
-                addingNew={addingNew}
-                newItem={newItem}
-                newQtyRef={newQtyRef}
-                totalCols={totalCols}
-                onQtyChange={(value) => setNewItem((s) => ({ ...s, qty: value }))}
-                onNamaChange={(value) => setNewItem((s) => ({ ...s, nama_barang: value }))}
-                onSave={() => saveNewItem()}
-                onCancel={() => { setAddingNew(false); setNewItem(emptyAdd) }}
-                onStartAdding={() => setAddingNew(true)}
-                isSaving={loadingId === 'new'}
-              />
-            )}
-          </tbody>
-          {/* Order total — owner only */}
-          {isOwner && items.length > 0 && (
-            <tfoot className="border-t bg-gray-50">
-              <tr>
-                <td className="px-4 py-2 text-right font-medium" colSpan={4}>Total</td>
-                <td className="px-4 py-2 text-right font-mono font-semibold">{formatRupiah(grandTotal)}</td>
-                <td colSpan={1 + (!isLocked ? 1 : 0)}></td>
-              </tr>
-            </tfoot>
-          )}
-        </table>
-      </div>
+        {items.length === 0 && (
+          <p className="px-4 py-3 text-muted-foreground">Belum ada barang.</p>
+        )}
+
+        {!isLocked && (
+          <AddItemForm
+            addingNew={addingNew}
+            newItem={newItem}
+            newQtyRef={newQtyRef}
+            newNamaRef={newNamaRef}
+            onQtyChange={(value) => setNewItem((s) => ({ ...s, qty: value }))}
+            onNamaChange={(value) => setNewItem((s) => ({ ...s, nama_barang: value }))}
+            onSave={saveNewItem}
+            onCancel={() => { setAddingNew(false); setNewItem(emptyAdd) }}
+            onStartAdding={() => setAddingNew(true)}
+            isSaving={loadingId === 'new'}
+          />
+        )}
+
+        {/* Order total — owner only */}
+        {isOwner && items.length > 0 && (
+          <div className="flex items-baseline justify-between gap-8 border-t border-border p-4 sm:justify-end">
+            <span className="text-muted-foreground">Total</span>
+            <span className="font-mono text-heading-section font-bold">{formatRupiah(grandTotal)}</span>
+          </div>
+        )}
+      </TableCard>
     </div>
   )
 }

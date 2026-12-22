@@ -6,8 +6,8 @@ import { OrderForm } from './OrderForm'
 /**
  * canSubmit disables Simpan Pesanan on an empty order or an incomplete line
  * item, but a disabled button gives no feedback on what to fix. These tests
- * cover the hint shown next to it — scoped to the mobile (`sm:hidden`) layout
- * since both layouts render the same fields with the same labels.
+ * cover the hint shown next to it — scoped to the line-item table, which is
+ * one responsive table at every width.
  */
 
 vi.mock('@/app/(app)/pesanan/actions', () => ({
@@ -18,8 +18,8 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
 }))
 
-function mobileScope(container: HTMLElement) {
-  return within(container.querySelector('.sm\\:hidden.space-y-2') as HTMLElement)
+function itemsScope(container: HTMLElement) {
+  return within(container.querySelector('table') as HTMLElement)
 }
 
 describe('OrderForm disabled-Simpan hint', () => {
@@ -57,7 +57,7 @@ describe('OrderForm disabled-Simpan hint', () => {
     const { container } = render(<OrderForm pelangganList={[]} isOwner />)
 
     await user.click(screen.getByRole('button', { name: /tambah barang/i }))
-    const mobile = mobileScope(container)
+    const mobile = itemsScope(container)
     await user.type(mobile.getByPlaceholderText('Nama barang...'), 'Kabel')
 
     expect(
@@ -70,7 +70,7 @@ describe('OrderForm disabled-Simpan hint', () => {
     const { container } = render(<OrderForm pelangganList={[]} isOwner />)
 
     await user.click(screen.getByRole('button', { name: /tambah barang/i }))
-    const mobile = mobileScope(container)
+    const mobile = itemsScope(container)
     await user.type(mobile.getByPlaceholderText('Qty'), '2')
 
     expect(screen.getByText('Isi nama barang untuk setiap baris.')).toBeInTheDocument()
@@ -81,7 +81,7 @@ describe('OrderForm disabled-Simpan hint', () => {
     const { container } = render(<OrderForm pelangganList={[]} isOwner />)
 
     await user.click(screen.getByRole('button', { name: /tambah barang/i }))
-    const mobile = mobileScope(container)
+    const mobile = itemsScope(container)
     await user.type(mobile.getByPlaceholderText('Nama barang...'), 'Kabel')
     await user.type(mobile.getByPlaceholderText('Qty'), '2')
 

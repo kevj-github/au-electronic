@@ -2,6 +2,7 @@
 
 import { Search } from 'lucide-react'
 import { Input } from '@/components/ui/input'
+import { NativeSelect } from '@/components/ui/native-select'
 
 interface FilterBarOption<T extends string> {
   value: T
@@ -15,8 +16,11 @@ interface FilterBarProps<T extends string> {
   selectValue: T
   onSelectChange: (value: T) => void
   selectOptions: FilterBarOption<T>[]
+  /** Accessible name for the select (it has no visible label). */
+  selectLabel?: string
 }
 
+/** Search field + one filter select, laid out per the brief's filter row. */
 export function FilterBar<T extends string>({
   searchValue,
   onSearchChange,
@@ -24,29 +28,36 @@ export function FilterBar<T extends string>({
   selectValue,
   onSelectChange,
   selectOptions,
+  selectLabel = 'Filter',
 }: FilterBarProps<T>) {
   return (
-    <div className="flex gap-2 flex-wrap">
-      <div className="relative flex-1 min-w-[200px]">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+    <div className="flex flex-col gap-3 sm:flex-row">
+      <label className="relative block min-w-0 flex-1">
+        <span className="sr-only">{searchPlaceholder}</span>
+        <Search
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+        />
         <Input
+          type="search"
           value={searchValue}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder={searchPlaceholder}
-          className="pl-9"
+          className="pl-8"
         />
-      </div>
-      <select
+      </label>
+      <NativeSelect
         value={selectValue}
         onChange={(e) => onSelectChange(e.target.value as T)}
-        className="border rounded-md px-3 py-2 text-sm"
+        aria-label={selectLabel}
+        className="w-full sm:w-col-wide"
       >
         {selectOptions.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
           </option>
         ))}
-      </select>
+      </NativeSelect>
     </div>
   )
 }

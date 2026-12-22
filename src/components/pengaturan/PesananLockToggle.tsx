@@ -39,15 +39,15 @@ export function PesananLockToggle({ locked: initialLocked }: PesananLockTogglePr
   }
 
   return (
-    <div className="flex items-center justify-between">
+    <div className="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <p className="text-sm font-medium">Kunci Pembuatan Pesanan Baru</p>
-        <p className="text-xs text-muted-foreground mt-0.5">
+        <p className="font-medium">Kunci Pembuatan Pesanan Baru</p>
+        <p className="mt-0.5 text-caption text-muted-foreground">
           {locked
             ? 'Helper tidak dapat membuat pesanan baru saat ini.'
             : 'Helper dapat membuat pesanan baru.'}
         </p>
-        {error && <p className="text-xs text-red-500 mt-1">{error}</p>}
+        {error && <p role="alert" className="mt-1 text-caption text-danger">{error}</p>}
       </div>
       <Button
         type="button"
