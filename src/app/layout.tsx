@@ -1,22 +1,27 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import { ThemeProvider } from "next-themes";
 import "./globals.css";
 
-// Self-hosted by next/font at build time. Each exposes a CSS variable that
-// tokens.css puts at the head of --font-family-sans / --font-family-mono.
-const plexSans = IBM_Plex_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+// IBM Plex WOFF2 files from IBM/plex at 73100777 keep font downloads out of the build.
+const plexSans = localFont({
+  src: "./fonts/ibm-plex-sans.woff2",
+  weight: "400 700",
   variable: "--font-ibm-plex-sans",
   display: "swap",
 });
 
-const plexMono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+const plexMono = localFont({
+  src: [
+    { path: "./fonts/ibm-plex-mono-regular.woff2", weight: "400" },
+    { path: "./fonts/ibm-plex-mono-medium.woff2", weight: "500" },
+    { path: "./fonts/ibm-plex-mono-semibold.woff2", weight: "600" },
+    { path: "./fonts/ibm-plex-mono-bold.woff2", weight: "700" },
+  ],
   variable: "--font-ibm-plex-mono",
   display: "swap",
+  preload: false,
+  adjustFontFallback: false,
 });
 
 export const metadata: Metadata = {
