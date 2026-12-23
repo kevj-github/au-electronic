@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
+import { DayNightSwitch } from './DayNightSwitch'
 
 interface TopBarProps {
   title: string
@@ -27,9 +28,12 @@ export function TopBar({ title }: TopBarProps) {
   return (
     <header className="flex h-topbar max-tablet:sticky max-tablet:top-0 max-tablet:z-20 pointer-coarse:sticky pointer-coarse:top-0 pointer-coarse:z-20 items-center justify-between gap-2 border-b border-border bg-background px-6 max-tablet:pr-4 max-tablet:pl-[calc(var(--space-6)+var(--size-control-height))] pointer-coarse:pl-[calc(var(--space-6)+var(--size-control-height))]">
       <span className="font-semibold tracking-tight text-primary">{title}</span>
-      <Button variant="ghost" size="sm" onClick={handleLogout}>
-        Keluar
-      </Button>
+      <div className="flex shrink-0 items-center gap-2">
+        <DayNightSwitch />
+        <Button variant="ghost" size="sm" onClick={handleLogout}>
+          Keluar
+        </Button>
+      </div>
     </header>
   )
 }

@@ -1,0 +1,111 @@
+/* Uiverse.io switch by JustCode14 — https://uiverse.io/JustCode14/red-dingo-61 */
+.day-night-switch {
+  font-size: var(--component-day-night-switch-font-size, 17px);
+  position: relative;
+  display: inline-block;
+  flex: none;
+  cursor: pointer;
+  width: var(--component-day-night-switch-track-width, 4em);
+  height: var(--size-control-height);
+}
+
+.day-night-switch__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
+.day-night-switch__slider {
+  position: absolute;
+  inset: 0;
+  margin-block: auto;
+  height: var(--component-day-night-switch-track-height, 2.2em);
+  background-color: var(--component-day-night-switch-night-bg, #2a2a2a);
+  transition: var(--component-day-night-switch-duration, 400ms);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  box-shadow: var(--shadow-control);
+}
+
+.dark .day-night-switch__input:not(:checked) + .day-night-switch__slider {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-text-muted) 75%, transparent);
+}
+
+.day-night-switch__slider::before {
+  position: absolute;
+  content: "";
+  height: var(--component-day-night-switch-knob-size, 1.2em);
+  width: var(--component-day-night-switch-knob-size, 1.2em);
+  border-radius: var(--radius-pill);
+  left: var(--component-day-night-switch-knob-left, 0.5em);
+  bottom: var(--component-day-night-switch-knob-bottom, 0.5em);
+  transition: var(--component-day-night-switch-duration, 400ms);
+  transition-timing-function: cubic-bezier(0.81, -0.04, 0.38, 1.5);
+  box-shadow: inset var(--component-day-night-switch-moon-offset-x, 8px) var(--component-day-night-switch-glyph-offset-y, -4px) 0 0 var(--component-day-night-switch-moon, #ffffff);
+}
+
+.day-night-switch__input:checked + .day-night-switch__slider {
+  background-color: var(--component-day-night-switch-day-bg, #00a6ff);
+}
+
+.day-night-switch__input:checked + .day-night-switch__slider::before {
+  transform: translateX(var(--component-day-night-switch-knob-travel, 1.8em));
+  box-shadow: inset var(--component-day-night-switch-sun-offset-x, 15px) var(--component-day-night-switch-glyph-offset-y, -4px) 0 var(--component-day-night-switch-sun-spread, 15px) var(--component-day-night-switch-sun, #ffcf48);
+}
+
+.day-night-switch__input:focus-visible + .day-night-switch__slider {
+  outline: var(--border-width-focus) solid var(--color-primary-accent);
+  outline-offset: var(--space-1);
+}
+
+.day-night-switch__star {
+  background-color: var(--component-day-night-switch-star, #ffffff);
+  border-radius: var(--radius-pill);
+  position: absolute;
+  width: var(--component-day-night-switch-star-size, 5px);
+  height: var(--component-day-night-switch-star-size, 5px);
+  transition: all var(--component-day-night-switch-duration, 400ms);
+}
+
+.day-night-switch__star--1 {
+  left: var(--component-day-night-switch-star-1-left, 2.5em);
+  top: var(--component-day-night-switch-star-1-top, 0.5em);
+}
+
+.day-night-switch__star--2 {
+  left: var(--component-day-night-switch-star-2-left, 2.2em);
+  top: var(--component-day-night-switch-star-2-top, 1.2em);
+}
+
+.day-night-switch__star--3 {
+  left: var(--component-day-night-switch-star-3-left, 3em);
+  top: var(--component-day-night-switch-star-3-top, 0.9em);
+}
+
+.day-night-switch__input:checked + .day-night-switch__slider .day-night-switch__star {
+  opacity: 0;
+}
+
+.day-night-switch__cloud {
+  width: var(--component-day-night-switch-cloud-width, 3.5em);
+  position: absolute;
+  bottom: var(--component-day-night-switch-cloud-bottom, -1.4em);
+  left: var(--component-day-night-switch-cloud-left, -1.1em);
+  opacity: 0;
+  fill: var(--component-day-night-switch-cloud, #ffffff);
+  transition: all var(--component-day-night-switch-duration, 400ms);
+}
+
+.day-night-switch__input:checked + .day-night-switch__slider .day-night-switch__cloud {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .day-night-switch__slider,
+  .day-night-switch__slider::before,
+  .day-night-switch__star,
+  .day-night-switch__cloud {
+    transition-duration: 0s;
+  }
+}

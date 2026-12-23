@@ -3,6 +3,7 @@
 @import "shadcn/tailwind.css";
 /* Raw design tokens from Design Studio — the only place design values live. */
 @import "./tokens.css";
+@import "./day-night-switch.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -69,7 +70,7 @@
   --color-warning-subtle: var(--color-warning-subtle);
   --color-success: var(--color-success-default);
   --color-success-subtle: var(--color-success-subtle);
-  --color-scrim: color-mix(in srgb, var(--color-text-default) 20%, transparent);
+  --color-scrim: var(--scrim);
 
   /* Type */
   --font-sans: var(--font-family-sans);
@@ -169,6 +170,21 @@
   --sidebar-accent-foreground: var(--color-text-on-primary);
   --sidebar-border: color-mix(in srgb, var(--color-surface-page) 30%, transparent);
   --sidebar-ring: var(--color-text-on-primary);
+  --scrim: color-mix(in srgb, var(--color-text-default) 20%, transparent);
+  --sidebar-highlight: var(--color-surface-page);
+}
+
+:root.dark {
+  --card: var(--color-surface-raised);
+  --popover: var(--color-surface-raised);
+  --sidebar: var(--color-dark-sidebar-surface);
+  --sidebar-foreground: var(--color-dark-sidebar-foreground);
+  --sidebar-accent: var(--color-nav-active-bg);
+  --sidebar-border: var(--color-border-default);
+  --sidebar-ring: var(--color-primary-accent);
+  --sidebar-highlight: var(--color-primary-accent);
+  --scrim: var(--color-dark-overlay-scrim);
+  --chart-2: var(--color-danger-default);
 }
 
 @layer base {
@@ -201,16 +217,16 @@
 @layer components {
   /* Frosted primary-blue glass: the overlay sidebar and the mobile menu button. */
   .glass-primary {
-    color: var(--color-text-on-primary);
+    color: var(--sidebar-foreground);
     background:
-      linear-gradient(160deg, color-mix(in srgb, var(--color-surface-page) 28%, transparent) 0%, transparent 45%),
-      color-mix(in srgb, var(--color-primary-default) 80%, transparent);
+      linear-gradient(160deg, color-mix(in srgb, var(--sidebar-highlight) 28%, transparent) 0%, transparent 45%),
+      color-mix(in srgb, var(--sidebar) 80%, transparent);
     -webkit-backdrop-filter: blur(var(--blur-lg)) saturate(1.6);
     backdrop-filter: blur(var(--blur-lg)) saturate(1.6);
-    border: var(--border-width-hairline) solid color-mix(in srgb, var(--color-surface-page) 40%, transparent);
+    border: var(--border-width-hairline) solid color-mix(in srgb, var(--sidebar-highlight) 40%, transparent);
     box-shadow:
       var(--shadow-floating),
-      inset 0 var(--border-width-hairline) 0 color-mix(in srgb, var(--color-surface-page) 50%, transparent);
+      inset 0 var(--border-width-hairline) 0 color-mix(in srgb, var(--sidebar-highlight) 50%, transparent);
   }
 
   /*
