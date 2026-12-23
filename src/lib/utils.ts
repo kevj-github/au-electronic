@@ -1,6 +1,17 @@
 import { clsx, type ClassValue } from "clsx"
-import { twMerge } from "tailwind-merge"
+import { extendTailwindMerge } from "tailwind-merge"
 import type { SaldoPesanan } from './types'
+
+// The custom font sizes in globals.css `@theme`. Unless they are listed,
+// tailwind-merge reads `text-caption` and friends as colours and drops them when
+// a real text colour follows. Add any new `--text-*` size here.
+const twMerge = extendTailwindMerge({
+  extend: {
+    theme: {
+      text: ["caption", "body-sm", "body", "heading-section", "heading-page", "stat", "display"],
+    },
+  },
+})
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
