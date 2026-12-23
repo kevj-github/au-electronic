@@ -90,3 +90,57 @@
   --shadow-hard-sm: 4px 4px 0px 0px var(--color-text-default);
   --shadow-hard-primary: 8px 8px 0px 0px var(--color-primary-default);
 }
+
+/* Dark palette from AU Electronic Enhanced in Studio. */
+:root {
+  --color-dark-surface-page: #111923;
+  --color-dark-surface-subtle: #192533;
+  --color-dark-surface-raised: #1e2d3e;
+  --color-dark-text-default: #edf3fb;
+  --color-dark-text-muted: #a8b9cf;
+  --color-dark-text-link: #8bb8ff;
+  --color-dark-text-on-primary: #111923;
+  --color-dark-primary-default: #81adff;
+  --color-dark-primary-accent: #a4c5ff;
+  --color-dark-primary-subtle: #233957;
+  --color-dark-info-default: #85caff;
+  --color-dark-info-subtle: #1b3449;
+  --color-dark-border-default: #35485f;
+  --color-dark-nav-active-bg: #263c59;
+  --color-dark-input-filled-bg: #1c3049;
+  --color-dark-badge-neutral-bg: #26364a;
+  --color-dark-danger-default: #ff9cab;
+  --color-dark-danger-subtle: #452733;
+  --color-dark-warning-default: #f2c47b;
+  --color-dark-warning-subtle: #3e3021;
+  --color-dark-success-default: #76d8c5;
+  --color-dark-success-subtle: #193a37;
+  --color-dark-sidebar-surface: #1b3150;
+  --color-dark-sidebar-foreground: #edf3fb;
+  --color-dark-overlay-scrim: #00000099;
+}
+
+:root.dark {
+  --color-surface-page: var(--color-dark-surface-page);
+  --color-surface-subtle: var(--color-dark-surface-subtle);
+  --color-surface-raised: var(--color-dark-surface-raised);
+  --color-text-default: var(--color-dark-text-default);
+  --color-text-muted: var(--color-dark-text-muted);
+  --color-text-link: var(--color-dark-text-link);
+  --color-text-on-primary: var(--color-dark-text-on-primary);
+  --color-primary-default: var(--color-dark-primary-default);
+  --color-primary-accent: var(--color-dark-primary-accent);
+  --color-primary-subtle: var(--color-dark-primary-subtle);
+  --color-info-default: var(--color-dark-info-default);
+  --color-info-subtle: var(--color-dark-info-subtle);
+  --color-border-default: var(--color-dark-border-default);
+  --color-nav-active-bg: var(--color-dark-nav-active-bg);
+  --color-input-filled-bg: var(--color-dark-input-filled-bg);
+  --color-badge-neutral-bg: var(--color-dark-badge-neutral-bg);
+  --color-danger-default: var(--color-dark-danger-default);
+  --color-danger-subtle: var(--color-dark-danger-subtle);
+  --color-warning-default: var(--color-dark-warning-default);
+  --color-warning-subtle: var(--color-dark-warning-subtle);
+  --color-success-default: var(--color-dark-success-default);
+  --color-success-subtle: var(--color-dark-success-subtle);
+}

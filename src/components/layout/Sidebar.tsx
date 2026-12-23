@@ -71,7 +71,7 @@ export function Sidebar({ role, nama, open, onOpenChange }: SidebarProps) {
       {open && (
         <div
           aria-hidden="true"
-          className="fixed inset-0 z-25 bg-foreground/25"
+          className="fixed inset-0 z-25 bg-foreground/25 dark:bg-scrim"
           onClick={() => onOpenChange(false)}
         />
       )}
@@ -96,7 +96,7 @@ export function Sidebar({ role, nama, open, onOpenChange }: SidebarProps) {
       >
         <div className="flex h-topbar flex-none flex-col justify-center border-b border-sidebar-border p-4">
           <span className="font-semibold tracking-tight">AU Electronic</span>
-          <span className="text-caption text-on-primary/75">{nama}</span>
+          <span className="text-caption text-sidebar-foreground/75">{nama}</span>
         </div>
         <nav aria-label="Menu utama" className="flex flex-col gap-1 px-2 py-3">
           {navItems
@@ -111,7 +111,7 @@ export function Sidebar({ role, nama, open, onOpenChange }: SidebarProps) {
                   onClick={() => onOpenChange(false)}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'flex items-center gap-3 rounded-card p-3 transition-colors hover:bg-on-primary/16 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-on-primary',
+                    'flex items-center gap-3 rounded-card p-3 transition-colors hover:bg-sidebar-foreground/16 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sidebar-ring',
                     active && 'bg-sidebar-accent font-medium',
                   )}
                 >
