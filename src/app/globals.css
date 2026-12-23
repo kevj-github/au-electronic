@@ -299,9 +299,12 @@
     align-items: center;
     gap: var(--space-2) var(--space-3);
   }
-  /* Inline error lines from the document/status buttons take a row of their own. */
+  /* Inline error lines from the document/status buttons take a row of their own.
+     They wrap to the buttons' width: without containment, a long message would
+     widen the `auto` column and crush the title column. */
   .order-head > [data-area="actions"] > :not(button) {
     flex-basis: 100%;
+    contain: inline-size;
   }
 
   @variant max-wide {
