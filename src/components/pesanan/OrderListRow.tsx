@@ -30,8 +30,7 @@ function TagihanText({ tagihan }: { tagihan: TagihanState }) {
 
 /**
  * The "Tgl. Pengiriman" cell with the brief's inline edit: a pencil that shows
- * on row hover (always, on touch/tablet) and opens a calendar — or the OS
- * picker on touch. Saves straight through `updateTanggalPengiriman`, which is
+ * on row hover (always, on touch/tablet) and opens a calendar. Saves straight through `updateTanggalPengiriman`, which is
  * owner-only and refuses orders that are no longer `diproses`, so the pencil is
  * only offered where that save can succeed.
  */
