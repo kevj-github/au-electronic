@@ -20,12 +20,6 @@ function fromIso(iso: string): Date {
   return new Date(y, m - 1, d)
 }
 
-/**
- * Touch devices and narrow screens get the OS date picker (brief: "Tablet /
- * mobile: the device's own date picker"); a fine pointer gets the calendar.
- */
-const TOUCH_QUERY = '(max-width: 1024px), (hover: none)'
-
 interface DatePickerButtonProps {
   /** Current value as `yyyy-MM-dd`, or null when unset. */
   value: string | null
@@ -38,9 +32,12 @@ interface DatePickerButtonProps {
 }
 
 /**
- * An icon button that opens a month calendar in a popover on desktop, or the
- * device's native date picker on touch screens. Used for the inline
+ * An icon button that opens a month calendar in a popover. Used for the inline
  * "Tgl. Pengiriman" edit in the order list.
+ *
+ * Every screen size gets this calendar. Narrow and touch screens used to be
+ * handed to `showPicker()` on a hidden date input, but that call can return
+ * without showing anything, so tapping the pencil did nothing.
  */
 export function DatePickerButton({
   value,
@@ -51,67 +48,36 @@ export function DatePickerButton({
   children,
 }: DatePickerButtonProps) {
   const [open, setOpen] = useState(false)
-  const nativeRef = useRef<HTMLInputElement>(null)
-
-  function handleOpenChange(next: boolean) {
-    if (next && window.matchMedia(TOUCH_QUERY).matches) {
-      const input = nativeRef.current
-      if (input) {
-        try {
-          input.showPicker()
-        } catch {
-          input.focus()
-          input.click()
-        }
-      }
-      return
-    }
-    setOpen(next)
-  }
 
   return (
-    <span className="relative inline-block align-middle">
-      <Popover.Root open={open} onOpenChange={handleOpenChange}>
-        <Popover.Trigger
-          disabled={disabled}
-          aria-label={label}
-          aria-haspopup="dialog"
-          render={<IconButton tone="primary" className={className} />}
-        >
-          {children}
-        </Popover.Trigger>
-        <Popover.Portal>
-          <Popover.Positioner side="bottom" align="end" sideOffset={4} collisionPadding={8} className="z-50">
-            <Popover.Popup
-              aria-label="Pilih tanggal"
-              className="w-[calc(var(--size-control-height)*7+var(--space-4)*2)] rounded-card border border-border bg-popover p-4 text-popover-foreground shadow-floating outline-none"
-            >
-              {open && (
-                <MonthCalendar
-                  value={value}
-                  onSelect={(next) => {
-                    onChange(next)
-                    setOpen(false)
-                  }}
-                />
-              )}
-            </Popover.Popup>
-          </Popover.Positioner>
-        </Popover.Portal>
-      </Popover.Root>
-      {/* The native fallback: invisible, only ever opened via showPicker(). */}
-      <input
-        ref={nativeRef}
-        type="date"
-        tabIndex={-1}
-        aria-hidden="true"
-        value={value ?? ''}
-        onChange={(e) => {
-          if (e.target.value) onChange(e.target.value)
-        }}
-        className="pointer-events-none absolute top-full right-0 size-px border-0 p-0 opacity-0"
-      />
-    </span>
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Trigger
+        disabled={disabled}
+        aria-label={label}
+        aria-haspopup="dialog"
+        render={<IconButton tone="primary" className={className} />}
+      >
+        {children}
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Positioner side="bottom" align="end" sideOffset={4} collisionPadding={8} className="z-50">
+          <Popover.Popup
+            aria-label="Pilih tanggal"
+            className="w-[calc(var(--size-control-height)*7+var(--space-4)*2)] max-w-(--available-width) rounded-card border border-border bg-popover p-4 text-popover-foreground shadow-floating outline-none"
+          >
+            {open && (
+              <MonthCalendar
+                value={value}
+                onSelect={(next) => {
+                  onChange(next)
+                  setOpen(false)
+                }}
+              />
+            )}
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
   )
 }
 
