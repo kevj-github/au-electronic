@@ -1,7 +1,6 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { useRouter } from 'next/navigation'
 import {
   addItemToPesanan,
   updateItemDetails,
@@ -38,7 +37,6 @@ interface ItemsSectionProps {
 }
 
 export function ItemsSection({ pesananId, items, isOwner, isLocked, priceEditable }: ItemsSectionProps) {
-  const router = useRouter()
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editState, setEditState] = useState<EditState>(emptyAdd)
   const [addingNew, setAddingNew] = useState(false)
@@ -118,7 +116,6 @@ export function ItemsSection({ pesananId, items, isOwner, isLocked, priceEditabl
       return next
     })
     if (result?.error) { setError(result.error); return }
-    router.refresh()
   }
 
   function startEdit(item: SectionItem) {
@@ -142,7 +139,6 @@ export function ItemsSection({ pesananId, items, isOwner, isLocked, priceEditabl
     setLoadingId(null)
     if (result?.error) { setError(result.error); return }
     setEditingId(null)
-    router.refresh()
   }
 
   async function confirmDelete(itemId: string) {
@@ -152,7 +148,6 @@ export function ItemsSection({ pesananId, items, isOwner, isLocked, priceEditabl
     setLoadingId(null)
     if (result?.error) { setError(result.error); return }
     setDeletingId(null)
-    router.refresh()
   }
 
   async function saveNewItem(keepAdding = false) {
@@ -170,7 +165,6 @@ export function ItemsSection({ pesananId, items, isOwner, isLocked, priceEditabl
     } else {
       setTimeout(() => newQtyRef.current?.focus(), 0)
     }
-    router.refresh()
   }
 
   // colSpan for edit/add rows. Owner adds 3 extra cols (checkbox + harga + subtotal);

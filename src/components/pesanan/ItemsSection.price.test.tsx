@@ -83,6 +83,8 @@ describe('price entry', () => {
     await user.tab()
 
     expect(updateItemHarga).toHaveBeenCalledWith('item-1', 25000)
+    // The save's own response already carries the fresh page.
+    expect(refresh).not.toHaveBeenCalled()
   })
 
   it('does not save when the value is unchanged — no redundant round-trip', async () => {

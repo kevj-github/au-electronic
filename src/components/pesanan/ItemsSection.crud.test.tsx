@@ -66,7 +66,7 @@ describe('ItemsSection edit/delete/add flows', () => {
     await user.click(screen.getAllByRole('button', { name: /simpan/i })[0])
 
     expect(updateItemDetails).toHaveBeenCalledWith('item-1', { nama_barang: 'Kabel Baru', qty: 5 })
-    expect(refresh).toHaveBeenCalledTimes(1)
+    expect(refresh).not.toHaveBeenCalled()
   })
 
   it('cancels an edit without saving', async () => {
@@ -88,7 +88,7 @@ describe('ItemsSection edit/delete/add flows', () => {
     await user.click(screen.getByRole('button', { name: 'Hapus' }))
 
     expect(deleteItemFromPesanan).toHaveBeenCalledWith('item-1')
-    expect(refresh).toHaveBeenCalledTimes(1)
+    expect(refresh).not.toHaveBeenCalled()
   })
 
   it('does not delete when the delete is cancelled', async () => {
@@ -117,7 +117,7 @@ describe('ItemsSection edit/delete/add flows', () => {
     await user.click(screen.getAllByRole('button', { name: /^tambah$/i })[0])
 
     expect(addItemToPesanan).toHaveBeenCalledWith('p1', { nama_barang: 'Saklar', qty: 3 })
-    expect(refresh).toHaveBeenCalledTimes(1)
+    expect(refresh).not.toHaveBeenCalled()
   })
 
   it('surfaces an error and keeps the row in place when delete fails', async () => {
