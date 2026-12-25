@@ -7,7 +7,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh }),
 }))
 
-let capturedCallback: (() => void) | null = null
+let capturedCallback: ((payload?: unknown) => void) | null = null
 let capturedAuthListener: ((event: string, session: { access_token: string } | null) => void) | null = null
 const removeChannel = vi.fn()
 // Mirrors the real supabase-js chaining: .channel().on() and .subscribe()
@@ -18,7 +18,7 @@ const removeChannel = vi.fn()
 // eslint-disable-next-line prefer-const
 let channelObj: { on: typeof on; subscribe: typeof subscribe }
 const subscribe = vi.fn(() => channelObj)
-const on = vi.fn((_event: string, _config: unknown, callback: () => void) => {
+const on = vi.fn((_event: string, _config: unknown, callback: (payload?: unknown) => void) => {
   capturedCallback = callback
   return channelObj
 })
@@ -140,5 +140,77 @@ describe('useRealtimeRefresh', () => {
     unmount()
     expect(removeChannel).toHaveBeenCalled()
     expect(unsubscribeAuthListener).toHaveBeenCalled()
+  })
+
+  describe('signals and the version on screen', () => {
+    const update = (updated_at: string | undefined, id = 'p1', status = 'diproses') => ({
+      eventType: 'UPDATE', new: { id, status, updated_at }, old: { id },
+    })
+    const V1 = '2026-12-25T01:00:00.000001+00:00'
+    // Same millisecond as V1: a parsed Date could not tell them apart.
+    const V2 = '2026-12-25T01:00:00.000002+00:00'
+
+    async function mount(shownVersion?: string) {
+      const view = renderHook(
+        (props: { shownVersion?: string }) => useRealtimeRefresh('pesanan', undefined, props),
+        { initialProps: { shownVersion } },
+      )
+      await flushMicrotasks()
+      return view
+    }
+
+    it('skips the refresh when that version is already on screen', async () => {
+      await mount(V1)
+      capturedCallback?.(update(V1))
+      vi.advanceTimersByTime(300)
+      expect(refresh).not.toHaveBeenCalled()
+    })
+
+    it('refreshes for a different or missing version', async () => {
+      await mount(V1)
+      capturedCallback?.(update(V2))
+      vi.advanceTimersByTime(300)
+      expect(refresh).toHaveBeenCalledTimes(1)
+      capturedCallback?.(update(undefined))
+      vi.advanceTimersByTime(300)
+      expect(refresh).toHaveBeenCalledTimes(2)
+    })
+
+    it('compares with the version on screen when the delay ends, without resubscribing', async () => {
+      const { rerender } = await mount(V1)
+      capturedCallback?.(update(V2))
+      rerender({ shownVersion: V2 })
+      vi.advanceTimersByTime(300)
+      expect(refresh).not.toHaveBeenCalled()
+      expect(channel).toHaveBeenCalledTimes(1)
+    })
+
+    it("refreshes when another device's edit follows our own", async () => {
+      await mount(V1)
+      capturedCallback?.(update(V1))
+      vi.advanceTimersByTime(100)
+      capturedCallback?.(update(V2))
+      vi.advanceTimersByTime(300)
+      expect(refresh).toHaveBeenCalledTimes(1)
+    })
+
+    it('always refreshes for a deletion', async () => {
+      await mount(V1)
+      capturedCallback?.({ eventType: 'DELETE', new: {}, old: { id: 'p1', updated_at: V1 } })
+      vi.advanceTimersByTime(300)
+      expect(refresh).toHaveBeenCalledTimes(1)
+    })
+
+    it('reports every event at once, reading the id of a deletion from the old row', async () => {
+      const onSignal = vi.fn()
+      renderHook(() => useRealtimeRefresh('pesanan', undefined, { onSignal }))
+      await flushMicrotasks()
+      capturedCallback?.(update(V1, 'p1', 'selesai'))
+      capturedCallback?.({ eventType: 'DELETE', new: {}, old: { id: 'p2' } })
+      expect(onSignal.mock.calls.map(([s]) => s)).toEqual([
+        { type: 'UPDATE', id: 'p1', status: 'selesai', updatedAt: V1 },
+        { type: 'DELETE', id: 'p2', status: null, updatedAt: null },
+      ])
+    })
   })
 })

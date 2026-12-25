@@ -12,12 +12,17 @@ describe('RealtimeRefresh', () => {
     const { container } = render(
       <RealtimeRefresh table="pesanan" filter={{ column: 'id', value: 'abc' }} />
     )
-    expect(useRealtimeRefresh).toHaveBeenCalledWith('pesanan', { column: 'id', value: 'abc' })
+    expect(useRealtimeRefresh).toHaveBeenCalledWith('pesanan', { column: 'id', value: 'abc' }, { shownVersion: undefined })
     expect(container).toBeEmptyDOMElement()
   })
 
   it('works without a filter', () => {
     render(<RealtimeRefresh table="pelanggan" />)
-    expect(useRealtimeRefresh).toHaveBeenCalledWith('pelanggan', undefined)
+    expect(useRealtimeRefresh).toHaveBeenCalledWith('pelanggan', undefined, { shownVersion: undefined })
+  })
+
+  it('passes on the version already on screen', () => {
+    render(<RealtimeRefresh table="pesanan" shownVersion="v1" />)
+    expect(useRealtimeRefresh).toHaveBeenLastCalledWith('pesanan', undefined, { shownVersion: 'v1' })
   })
 })
