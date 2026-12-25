@@ -7,24 +7,14 @@ import { getCurrentUser, getPesananLocked } from '@/lib/supabase/request-cache'
 export const metadata: Metadata = { title: 'Pesanan' }
 import { RealtimeRefresh } from '@/components/realtime/RealtimeRefresh'
 import { OrderList } from '@/components/pesanan/OrderList'
+import { OwnerOrderList } from '@/components/pesanan/OwnerOrderList'
 // `toOrderRows` runs during server render, so it must come from the server-safe
 // module, not from the `'use client'` OrderList.
 import { toOrderRows, type PesananWithRelations } from '@/components/pesanan/order-row'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/page-header'
+import { PESANAN_LIST_LIMIT } from '@/lib/pesanan-list'
 import { itemsEmbed, ownerOrderListSelect } from '@/lib/pesanan-select'
-
-/**
- * Upper bound on how many orders this page hydrates. PostgREST silently caps a
- * result set at 1000 rows, so an unbounded fetch would one day start dropping
- * the oldest orders with no error at all — at the current ~25 orders/week that
- * is roughly 9 months out. An explicit limit well under the cap, paired with the
- * exact count below, turns that silent loss into a visible "N dari M" notice.
- *
- * OrderList filters, searches and paginates client-side over whatever it is
- * given, so this is deliberately generous rather than a page size.
- */
-const PESANAN_LIST_LIMIT = 500
 
 export default async function PesananPage() {
   const [user, pesananLocked] = await Promise.all([
@@ -47,19 +37,21 @@ export default async function PesananPage() {
     ? ownerOrderListSelect('pelanggan')
     : `id, kode_pesanan, nama_pelanggan, status, created_at, pelanggan(nama, alamat), ${itemsEmbed(false, 'diambil_oleh_helper')}`
 
-  // `count: 'exact'` returns the true number of matching rows regardless of the
-  // limit, so the header stays accurate even when the list is capped.
-  let pesananQuery = supabase.from('pesanan').select(select, { count: 'exact' })
-
-  if (!isOwner) {
-    // Helpers always see all Diproses orders, across all dates — no date filter.
-    pesananQuery = pesananQuery.eq('status', 'diproses')
-  }
-
-  const { data: pesananList, count: pesananCount } = await pesananQuery
-    .order('created_at', { ascending: false })
-    .limit(PESANAN_LIST_LIMIT)
-    .returns<PesananWithRelations[]>()
+  // Everyone starts on Diproses, across all dates. For owners the finished and
+  // cancelled orders (nearly all of them) load after the page shows; see
+  // OwnerOrderList. `count: 'exact'` stays accurate even if the list is capped.
+  const [{ data: pesananList, count: diprosesCount, error }, allOrders] = await Promise.all([
+    supabase
+      .from('pesanan')
+      .select(select, { count: 'exact' })
+      .eq('status', 'diproses')
+      .order('created_at', { ascending: false })
+      .limit(PESANAN_LIST_LIMIT)
+      .returns<PesananWithRelations[]>(),
+    isOwner ? supabase.from('pesanan').select('id', { count: 'exact', head: true }) : null,
+  ])
+  // An empty list would read as "nothing to do", so show the error screen.
+  if (isOwner && error) throw new Error('Gagal memuat pesanan.')
 
   // The helper select above already omits tanggal_pengiriman, so nothing is
   // stripped here — this only fills the field the shared type requires.
@@ -73,15 +65,18 @@ export default async function PesananPage() {
   // the RSC payload to render a handful of totals.
   const rows = toOrderRows(visiblePesananList, isOwner)
 
-  const totalPesanan = pesananCount ?? rows.length
-  const listTruncated = totalPesanan > rows.length
+  const listTruncated = (diprosesCount ?? rows.length) > rows.length
+  // Null when the owner's count could not be read: leave it out, don't guess.
+  const totalPesanan = allOrders ? allOrders.count : (diprosesCount ?? rows.length)
+  const cutOff = !isOwner && listTruncated ? ` — menampilkan ${rows.length} terbaru` : ''
 
   return (
     <div className="flex flex-col gap-4">
-      <RealtimeRefresh table="pesanan" />
+      {/* OwnerOrderList subscribes itself: it also needs the events. */}
+      {!isOwner && <RealtimeRefresh table="pesanan" />}
       <PageHeader
         title="Pesanan"
-        description={`${totalPesanan} pesanan${listTruncated ? ` — menampilkan ${rows.length} terbaru` : ''}`}
+        description={totalPesanan === null ? undefined : `${totalPesanan} pesanan${cutOff}`}
         actions={
           !isLocked && (
             <Button nativeButton={false} render={<Link href="/pesanan/baru" />}>
@@ -90,7 +85,11 @@ export default async function PesananPage() {
           )
         }
       />
-      <OrderList rows={rows} isOwner={isOwner} truncated={listTruncated} />
+      {isOwner ? (
+        <OwnerOrderList rows={rows} truncated={listTruncated} totalCount={totalPesanan} />
+      ) : (
+        <OrderList rows={rows} isOwner={false} truncated={listTruncated} />
+      )}
     </div>
   )
 }

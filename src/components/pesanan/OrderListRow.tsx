@@ -101,6 +101,8 @@ function DeliveryDateCell({
 interface OrderTableRowProps {
   row: OrderRow
   isOwner: boolean
+  /** Must keep its identity between renders, or it defeats the memo below. */
+  onDeleted?: (id: string) => void
 }
 
 /**
@@ -118,6 +120,7 @@ function OrderTableRowImpl({
     view: { diambilCount, totalItems, totalPesanan, tagihan },
   },
   isOwner,
+  onDeleted,
 }: OrderTableRowProps) {
   const router = useRouter()
   const href = `/pesanan/${p.id}`
@@ -179,7 +182,7 @@ function OrderTableRowImpl({
       </TableCell>
       {isOwner && (
         <TableCell cell="action" align="end" className="w-field-narrow">
-          <DeletePesananButton pesananId={p.id} kode={p.kode_pesanan} />
+          <DeletePesananButton pesananId={p.id} kode={p.kode_pesanan} onDeleted={onDeleted} />
         </TableCell>
       )}
     </TableRow>
