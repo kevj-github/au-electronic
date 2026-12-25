@@ -1,56 +1,45 @@
 'use client'
 
-import { memo, useState } from 'react'
+import { memo, useOptimistic } from 'react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { toggleItemDicekOwner } from '@/app/(app)/pesanan/actions'
+import type { SaveInstantly } from './itemsSectionShared'
 
 interface ItemChecklistCheckboxProps {
   itemId: string
+  itemName: string
   checked: boolean
   kind: 'owner'
   label: string
   disabled?: boolean
   showLabel?: boolean
+  /** Must keep its identity between renders, or it defeats the memo below. */
+  onSave: SaveInstantly
 }
 
 function ItemChecklistCheckboxImpl({
   itemId,
+  itemName,
   checked,
   label,
   disabled = false,
   showLabel = true,
+  onSave,
 }: ItemChecklistCheckboxProps) {
-  const [prevChecked, setPrevChecked] = useState(checked)
-  const [pending, setPending] = useState<boolean | null>(null)
-  const [loading, setLoading] = useState(false)
+  // Lasts until every save in progress has finished, then `checked` takes over
+  // again. So a failure undoes itself, someone else's change (e.g. a checklist
+  // reset) shows, and a second tick is not undone by the first one's reply.
+  const [value, setValue] = useOptimistic(checked)
 
-  // Adjust state during render (React-recommended pattern) instead of a useEffect
-  // resync: any time the server-revalidated `checked` prop changes for any reason
-  // — our own toggle confirming, or someone else's action (e.g. a checklist reset)
-  // — drop the stale optimistic value immediately instead of trusting it just
-  // because it happens to equal the old `checked`.
-  if (checked !== prevChecked) {
-    setPrevChecked(checked)
-    setPending(null)
-  }
-
-  const value = pending ?? checked
-
-  async function handleChange(next: boolean) {
-    setPending(next)
-    setLoading(true)
-    const result = await toggleItemDicekOwner(itemId, next)
-    if (result?.error) {
-      setPending(null)
-    }
-    setLoading(false)
+  function handleChange(next: boolean) {
+    onSave(itemName, () => setValue(next), () => toggleItemDicekOwner(itemId, next))
   }
 
   return (
     <label className="inline-flex items-center gap-2 cursor-pointer select-none py-1">
       <Checkbox
         checked={value}
-        disabled={loading || disabled}
+        disabled={disabled}
         onCheckedChange={(next) => handleChange(next === true)}
         aria-label={label}
       />
@@ -61,13 +50,7 @@ function ItemChecklistCheckboxImpl({
 
 /**
  * Memoised because `ItemsSection` owns the price-input state for every row, so
- * a single keystroke there re-renders the whole item list — and the list is
- * rendered twice over (a `sm:hidden` card list and a `hidden sm:block` table,
- * both always mounted). Without this, typing one digit re-rendered every
- * checkbox on the order, each re-running its render-phase optimistic-state
- * resync.
- *
- * Every prop is a primitive, so the default shallow comparison is correct and
- * no `useCallback` is needed at the call sites.
+ * a single keystroke there re-renders the whole item list. Every prop is a
+ * primitive except `onSave`, which the caller keeps stable.
  */
 export const ItemChecklistCheckbox = memo(ItemChecklistCheckboxImpl)
