@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { parseISO, startOfDay, endOfDay } from 'date-fns'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -19,8 +19,10 @@ import { OrderTableRow } from './OrderListRow'
 import { useSearchable } from '@/hooks/use-searchable'
 import { usePagedList } from '@/hooks/use-paged-list'
 import { useFullSearch } from '@/hooks/use-full-search'
+import type { OrderHistory } from '@/hooks/use-order-history'
 import { FullSearchPrompt } from '@/components/ui/full-search-prompt'
 import { searchAllPesanan } from '@/app/(app)/pesanan/search-actions'
+import { PESANAN_LIST_LIMIT } from '@/lib/pesanan-list'
 import type { StatusPesanan } from '@/lib/types'
 // Types only — erased at compile time, so importing them from the server-safe
 // module does not drag it into the client bundle. The functions that live there
@@ -46,6 +48,11 @@ interface OrderListProps {
    * unset for a list that is a subset by design (the dashboard's unpaid orders).
    */
   truncated?: boolean
+  /**
+   * Finished and cancelled orders, loaded separately after the page shows. When
+   * set, `rows` holds only Diproses orders. Used by the owner's /pesanan.
+   */
+  history?: OrderHistory
 }
 
 const statusOptions: Array<{ value: StatusPesanan | 'semua'; label: string }> =
@@ -58,13 +65,35 @@ const statusOptions: Array<{ value: StatusPesanan | 'semua'; label: string }> =
 
 const PAGE_SIZE = 10
 
-export function OrderList({ rows, isOwner, truncated = false }: OrderListProps) {
+export function OrderList({ rows: serverRows, isOwner, truncated = false, history }: OrderListProps) {
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState<StatusPesanan | 'semua'>(
     isOwner ? 'diproses' : 'semua',
   )
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
+
+  const historyRows = history?.rows
+  const rows = useMemo(() => {
+    if (!historyRows) return serverRows
+    // An order that was just reopened can still be in the older copy. The
+    // server's Diproses row is the current one, so it wins.
+    const activeIds = new Set(serverRows.map((row) => row.p.id))
+    return [...serverRows, ...historyRows.filter((row) => !activeIds.has(row.p.id))].sort(
+      (a, b) => Date.parse(b.p.created_at) - Date.parse(a.p.created_at),
+    )
+  }, [serverRows, historyRows])
+
+  const showsHistory = history !== undefined && status !== 'diproses'
+  const setHistoryNeeded = history?.setNeeded
+  useEffect(() => {
+    setHistoryNeeded?.(showsHistory)
+  }, [setHistoryNeeded, showsHistory])
+
+  // Whether orders matching the selected status may exist beyond those loaded.
+  const incomplete =
+    (truncated && (!history || status === 'diproses' || status === 'semua')) ||
+    (showsHistory && (history.capped || history.state === 'error'))
 
   /**
    * Search text, lowercased once per order rather than once per order *per
@@ -127,7 +156,7 @@ export function OrderList({ rows, isOwner, truncated = false }: OrderListProps) 
     `${filterKey}:${fullSearch.rows ? 'all' : 'loaded'}`,
   )
 
-  if (rows.length === 0) {
+  if (!history && rows.length === 0) {
     return <EmptyState message="Belum ada pesanan." />
   }
 
@@ -181,12 +210,23 @@ export function OrderList({ rows, isOwner, truncated = false }: OrderListProps) 
         </section>
       )}
 
-      {truncated && isOwner && query.trim() !== '' && (
+      {incomplete && isOwner && query.trim() !== '' && (
         <FullSearchPrompt noun="pesanan" loadedCount={rows.length} search={fullSearch} />
       )}
 
+      {showsHistory && !fullSearch.rows && <HistoryNotice history={history} />}
+
       {results.length === 0 ? (
-        <EmptyState message="Tidak ada pesanan yang cocok. Coba kata kunci lain atau ubah filter." />
+        // Until the older orders are here, "nothing matches" would be a guess.
+        showsHistory && history.state !== 'ready' && !fullSearch.rows ? null : (
+          <EmptyState
+            message={
+              history && status === 'diproses' && !query.trim() && !dateFrom && !dateTo
+                ? 'Tidak ada pesanan diproses.'
+                : 'Tidak ada pesanan yang cocok. Coba kata kunci lain atau ubah filter.'
+            }
+          />
+        )
       ) : (
         <>
           {/* One table for every width — it restacks into cards on tablet/phone. */}
@@ -215,7 +255,12 @@ export function OrderList({ rows, isOwner, truncated = false }: OrderListProps) 
               </TableHeader>
               <TableBody>
                 {pageRows.map((row) => (
-                  <OrderTableRow key={row.p.id} row={row} isOwner={isOwner} />
+                  <OrderTableRow
+                    key={row.p.id}
+                    row={row}
+                    isOwner={isOwner}
+                    onDeleted={history?.remove}
+                  />
                 ))}
               </TableBody>
             </Table>
@@ -229,5 +274,32 @@ export function OrderList({ rows, isOwner, truncated = false }: OrderListProps) 
         </>
       )}
     </div>
+  )
+}
+
+/** What the background load of older orders is doing, for filters that show them. */
+function HistoryNotice({ history }: { history: OrderHistory }) {
+  if (history.state === 'loading') {
+    return (
+      <p role="status" className="text-sm text-muted-foreground">
+        Memuat pesanan lama…
+      </p>
+    )
+  }
+  if (history.state === 'error') {
+    return (
+      <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-danger">
+        <span>Gagal memuat pesanan lama.</span>
+        <Button type="button" variant="outline" size="sm" onClick={history.retry}>
+          Coba lagi
+        </Button>
+      </div>
+    )
+  }
+  if (!history.capped) return null
+  return (
+    <p className="text-sm text-muted-foreground">
+      {`Menampilkan ${PESANAN_LIST_LIMIT} pesanan lama terbaru.`}
+    </p>
   )
 }

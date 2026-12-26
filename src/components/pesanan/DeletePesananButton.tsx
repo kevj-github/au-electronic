@@ -10,9 +10,11 @@ interface DeletePesananButtonProps {
   pesananId: string
   /** Order code, so the icon button's accessible name says which order. */
   kode?: string
+  /** Called after a successful delete, before the refresh. */
+  onDeleted?: (id: string) => void
 }
 
-export function DeletePesananButton({ pesananId, kode }: DeletePesananButtonProps) {
+export function DeletePesananButton({ pesananId, kode, onDeleted }: DeletePesananButtonProps) {
   const router = useRouter()
 
   return (
@@ -24,7 +26,10 @@ export function DeletePesananButton({ pesananId, kode }: DeletePesananButtonProp
       title="Hapus pesanan?"
       description="Semua barang dan pembayaran terkait akan ikut terhapus. Tindakan ini tidak dapat dibatalkan."
       action={() => deletePesanan(pesananId)}
-      onSuccess={() => router.refresh()}
+      onSuccess={() => {
+        onDeleted?.(pesananId)
+        router.refresh()
+      }}
     />
   )
 }

@@ -172,7 +172,11 @@ export default async function PesananDetailPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <RealtimeRefresh table="pesanan" filter={{ column: 'id', value: pesanan.id }} />
+      <RealtimeRefresh
+        table="pesanan"
+        filter={{ column: 'id', value: pesanan.id }}
+        shownVersion={pesanan.updated_at}
+      />
 
       <OrderHead
         pesanan={pesanan}
