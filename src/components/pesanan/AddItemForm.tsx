@@ -17,7 +17,6 @@ interface AddItemFormProps {
   onSave: (keepAdding?: boolean) => void
   onCancel: () => void
   onStartAdding: () => void
-  isSaving: boolean
 }
 
 /**
@@ -36,7 +35,6 @@ export function AddItemForm({
   onSave,
   onCancel,
   onStartAdding,
-  isSaving,
 }: AddItemFormProps) {
   if (!addingNew) {
     return (
@@ -81,7 +79,7 @@ export function AddItemForm({
         }}
       />
       <div className="flex gap-2 max-sm:w-full [&>*]:max-sm:flex-1">
-        <Button onClick={() => onSave()} disabled={isSaving || !newItem.nama_barang.trim()}>
+        <Button onClick={() => onSave()} disabled={!newItem.nama_barang.trim()}>
           <Check />
           Tambah
         </Button>

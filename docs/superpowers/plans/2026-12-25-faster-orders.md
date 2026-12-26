@@ -38,8 +38,8 @@
 - `useRealtimeRefresh(table, filter?, options?: { shownVersion?: string; onSignal?: (s: RealtimeSignal) => void })`
 - `<RealtimeRefresh shownVersion?: string />`
 
-- [ ] Tests: equal version skips; different or missing version refreshes; DELETE always refreshes; the version is read when the 300 ms timer fires; changing options does not resubscribe; `onSignal` gets each event.
-- [ ] Implement, pass `pesanan.updated_at` from the order page, run tests, commit.
+- [x] Tests: equal version skips; different or missing version refreshes; DELETE always refreshes; the version is read when the 300 ms timer fires; changing options does not resubscribe; `onSignal` gets each event.
+- [x] Implement, pass `pesanan.updated_at` from the order page, run tests, commit.
 
 ### Task 2: Older-orders route and `useOrderHistory`
 
@@ -49,9 +49,9 @@
 - `GET(): Promise<Response>` with `{ rows: OrderRow[]; capped: boolean }`
 - `useOrderHistory(): OrderHistory`, where `OrderHistory = { rows; capped; state: 'loading' | 'ready' | 'error'; retry(); remove(id); setNeeded(needed: boolean); handleSignal(s: RealtimeSignal) }`
 
-- [ ] Route tests: 403 with no query for non-owners; status filter, 501 limit and `capped`; 500 with a generic message; `private, no-store`.
-- [ ] Hook tests: first load; redirected or failed response gives `error`, retry recovers; each row of the spec's event table; out of date and not needed waits for `setNeeded(true)`; a delete during a load discards that response and reloads; events within 300 ms cause one reload; unmount aborts.
-- [ ] Implement, run tests, commit.
+- [x] Route tests: 403 with no query for non-owners; status filter, 501 limit and `capped`; 500 with a generic message; `private, no-store`.
+- [x] Hook tests: first load; redirected or failed response gives `error`, retry recovers; each row of the spec's event table; out of date and not needed waits for `setNeeded(true)`; a delete during a load discards that response and reloads; events within 300 ms cause one reload; unmount aborts.
+- [x] Implement, run tests, commit.
 
 ### Task 3: Order list and page
 
@@ -59,14 +59,14 @@
 
 **Consumes:** Tasks 1 and 2. **Produces:** `OrderList` prop `history?: OrderHistory`; `<OwnerOrderList rows truncated totalCount: number | null />`
 
-- [ ] Tests: each row of the spec's "what the owner sees" table; Diproses copy wins over an older copy; deleted row leaves at once; no fetch without `history`; full search offered only when the selected filter's rows are incomplete.
-- [ ] Implement, run tests, commit.
+- [x] Tests: each row of the spec's "what the owner sees" table; Diproses copy wins over an older copy; deleted row leaves at once; no fetch without `history`; full search offered only when the selected filter's rows are incomplete.
+- [x] Implement, run tests, commit.
 
 ### Task 4: Remove the explicit refreshes
 
 **Files:** `ItemsSection.tsx`, `ItemsSection.crud.test.tsx`, `ItemsSection.price.test.tsx`
 
-- [ ] Change the three `refresh` expectations to "not called", see them fail, remove `useRouter` and all four calls, run tests, commit.
+- [x] Change the three `refresh` expectations to "not called", see them fail, remove `useRouter` and all four calls, run tests, commit.
 
 ### Task 5: Instant edits
 
@@ -77,10 +77,11 @@
 - `type ItemPatch = { type: 'edit'; id: string; nama_barang: string; qty: number } | { type: 'delete'; id: string } | { type: 'add'; item: SectionItem }` and `applyItemPatch(items: SectionItem[], patch: ItemPatch): SectionItem[]`
 - `trackSave<T>(save: () => Promise<T>): Promise<T>`: warns before the tab closes while any save is pending
 
-- [ ] Tests, holding the save open: edit, delete and add show at once; each is undone on failure, with an error naming the item; add restores typed text only if the form is empty; a rejected promise is handled; two overlapping saves keep both; tick on then off sends both and never flickers; a pending row has no controls and is left out of the total.
-- [ ] Implement, run tests, commit.
+- [x] Tests, holding the save open: edit, delete and add show at once; each is undone on failure, with an error naming the item; add restores typed text only if the form is empty; a rejected promise is handled; two overlapping saves keep both; tick on then off sends both and never flickers; a pending row has no controls and is left out of the total.
+- [x] Implement, run tests, commit.
 
 ### Task 6: Verify and document
 
-- [ ] Update `CLAUDE.md` (RealtimeRefresh, order list limit, checklist resync).
-- [ ] Run all four checks, then open the app in a browser at phone and desktop width.
+- [x] Update `CLAUDE.md` (RealtimeRefresh, order list limit, checklist resync).
+- [x] Run all four checks.
+- [ ] Browser check at phone and desktop width, and with two devices (not done: needs a real login).

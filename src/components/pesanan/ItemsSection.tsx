@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { startTransition, useCallback, useOptimistic, useRef, useState } from 'react'
 import {
   addItemToPesanan,
   updateItemDetails,
@@ -17,15 +17,23 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { saveSafely } from '@/lib/pending-saves'
 import { formatRupiah, parseThousandsInput } from '@/lib/utils'
 import {
+  applyItemPatch,
   emptyAdd,
   numPrice,
   rawPrice,
   subtotalOf,
   type EditState,
+  type SaveInstantly,
   type SectionItem,
 } from './itemsSectionShared'
+
+interface SaveError {
+  itemName: string
+  message: string
+}
 
 interface ItemsSectionProps {
   pesananId: string
@@ -37,6 +45,10 @@ interface ItemsSectionProps {
 }
 
 export function ItemsSection({ pesananId, items, isOwner, isLocked, priceEditable }: ItemsSectionProps) {
+  // What the rows show: the server's items plus changes still being saved. Each
+  // change lasts until its save and the fresh page have both landed, so a
+  // refused save undoes itself. Price resync below must keep reading `items`.
+  const [shownItems, patchItems] = useOptimistic(items, applyItemPatch)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editState, setEditState] = useState<EditState>(emptyAdd)
   const [addingNew, setAddingNew] = useState(false)
@@ -92,14 +104,42 @@ export function ItemsSection({ pesananId, items, isOwner, isLocked, priceEditabl
   const newNamaRef = useRef<HTMLInputElement>(null)
   const editQtyRef = useRef<HTMLInputElement>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
-  const [loadingId, setLoadingId] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  // A list: when the connection drops, several quick changes can fail at once.
+  const [errors, setErrors] = useState<SaveError[]>([])
+  const savesInProgress = useRef(0)
+  const tempIds = useRef(0)
 
-  const grandTotal = items.reduce((sum, i) => sum + subtotalOf(i, prices), 0)
+  const grandTotal = shownItems.reduce((sum, i) => sum + subtotalOf(i, prices), 0)
+
+  /** Start fresh, unless an earlier save could still report its own failure. */
+  const clearErrors = useCallback(() => {
+    if (savesInProgress.current === 0) setErrors([])
+  }, [])
+
+  const save = useCallback(async (itemName: string, run: () => Promise<{ error?: string }>) => {
+    savesInProgress.current += 1
+    const { error } = await saveSafely(run)
+    savesInProgress.current -= 1
+    if (error) setErrors((prev) => [...prev, { itemName, message: error }])
+    return !error
+  }, [])
+
+  // Stable, because the memoised checklist controls receive it.
+  const saveInstantly: SaveInstantly = useCallback(
+    (itemName, show, run, onFailure) => {
+      // Before the transition: inside it, this would wait for the save to end.
+      clearErrors()
+      startTransition(async () => {
+        show()
+        if (!(await save(itemName, run))) onFailure?.()
+      })
+    },
+    [clearErrors, save],
+  )
 
   function setPrice(id: string, value: string) {
     setPrices((prev) => ({ ...prev, [id]: parseThousandsInput(value) }))
-    setError(null)
+    clearErrors()
   }
 
   // Save on blur, but only when the value actually changed from the saved one —
@@ -107,64 +147,75 @@ export function ItemsSection({ pesananId, items, isOwner, isLocked, priceEditabl
   async function savePrice(item: SectionItem) {
     const value = numPrice(item, prices)
     if (value === (item.harga_satuan ?? 0)) return
+    clearErrors()
     setSavingPriceIds((prev) => new Set(prev).add(item.id))
-    setError(null)
-    const result = await updateItemHarga(item.id, value)
+    await save(item.nama_barang, () => updateItemHarga(item.id, value))
     setSavingPriceIds((prev) => {
       const next = new Set(prev)
       next.delete(item.id)
       return next
     })
-    if (result?.error) { setError(result.error); return }
   }
 
   function startEdit(item: SectionItem) {
     setEditingId(item.id)
     setEditState({ nama_barang: item.nama_barang, qty: String(item.qty) })
-    setError(null)
+    clearErrors()
   }
 
   function cancelEdit() {
     setEditingId(null)
-    setError(null)
+    clearErrors()
   }
 
-  async function saveEdit(itemId: string) {
-    if (!editState.nama_barang.trim()) return
+  function saveEdit(item: SectionItem) {
+    const { nama_barang } = editState
+    if (!nama_barang.trim()) return
     const qty = parseInt(editState.qty, 10)
     if (!qty || qty < 1) return
-    setLoadingId(itemId)
-    setError(null)
-    const result = await updateItemDetails(itemId, { nama_barang: editState.nama_barang, qty })
-    setLoadingId(null)
-    if (result?.error) { setError(result.error); return }
     setEditingId(null)
+    saveInstantly(
+      item.nama_barang,
+      () => patchItems({ type: 'edit', id: item.id, nama_barang, qty }),
+      () => updateItemDetails(item.id, { nama_barang, qty }),
+    )
   }
 
-  async function confirmDelete(itemId: string) {
-    setLoadingId(itemId)
-    setError(null)
-    const result = await deleteItemFromPesanan(itemId)
-    setLoadingId(null)
-    if (result?.error) { setError(result.error); return }
+  function confirmDelete(item: SectionItem) {
     setDeletingId(null)
+    saveInstantly(
+      item.nama_barang,
+      () => patchItems({ type: 'delete', id: item.id }),
+      () => deleteItemFromPesanan(item.id),
+    )
   }
 
-  async function saveNewItem(keepAdding = false) {
-    if (!newItem.nama_barang.trim()) return
-    const qty = parseInt(newItem.qty, 10)
+  function saveNewItem(keepAdding = false) {
+    const typed = newItem
+    if (!typed.nama_barang.trim()) return
+    const qty = parseInt(typed.qty, 10)
     if (!qty || qty < 1) return
-    setLoadingId('new')
-    setError(null)
-    const result = await addItemToPesanan(pesananId, { nama_barang: newItem.nama_barang, qty })
-    setLoadingId(null)
-    if (result?.error) { setError(result.error); return }
     setNewItem(emptyAdd)
-    if (!keepAdding) {
-      setAddingNew(false)
-    } else {
-      setTimeout(() => newQtyRef.current?.focus(), 0)
+    if (keepAdding) newQtyRef.current?.focus()
+    else setAddingNew(false)
+
+    const item: SectionItem = {
+      id: `baru-${tempIds.current++}`,
+      nama_barang: typed.nama_barang,
+      qty,
+      jumlah_diambil: 0,
+      pending: true,
     }
+    saveInstantly(
+      `${qty}× ${typed.nama_barang}`,
+      () => patchItems({ type: 'add', item }),
+      () => addItemToPesanan(pesananId, { nama_barang: typed.nama_barang, qty }),
+      () => {
+        // Hand the text back, unless the next item is already being typed.
+        setNewItem((current) => (current.qty || current.nama_barang ? current : typed))
+        setAddingNew(true)
+      },
+    )
   }
 
   // colSpan for edit/add rows. Owner adds 3 extra cols (checkbox + harga + subtotal);
@@ -173,10 +224,15 @@ export function ItemsSection({ pesananId, items, isOwner, isLocked, priceEditabl
 
   return (
     <div className="flex flex-col gap-3">
-      {error && (
-        <p role="alert" className="text-sm text-danger">
-          {error}
-        </p>
+      {errors.length > 0 && (
+        <ul role="alert" className="flex flex-col gap-1 text-sm text-danger">
+          {errors.map(({ itemName, message }, index) => (
+            <li key={index} className="wrap-break-word">
+              <span className="font-medium">{itemName}: </span>
+              <span>{message}</span>
+            </li>
+          ))}
+        </ul>
       )}
 
       {/*
@@ -208,7 +264,7 @@ export function ItemsSection({ pesananId, items, isOwner, isLocked, priceEditabl
             </TableRow>
           </TableHeader>
           <TableBody>
-            {items.map((item) => (
+            {shownItems.map((item) => (
               <ItemRow
                 key={item.id}
                 item={item}
@@ -221,26 +277,26 @@ export function ItemsSection({ pesananId, items, isOwner, isLocked, priceEditabl
                 editQtyRef={editQtyRef}
                 onEditQtyChange={(value) => setEditState((s) => ({ ...s, qty: value }))}
                 onEditNamaChange={(value) => setEditState((s) => ({ ...s, nama_barang: value }))}
-                onSaveEdit={() => saveEdit(item.id)}
+                onSaveEdit={() => saveEdit(item)}
                 onCancelEdit={cancelEdit}
                 isDeleting={deletingId === item.id}
                 onStartEdit={() => startEdit(item)}
                 onStartDelete={() => setDeletingId(item.id)}
                 onCancelDelete={() => setDeletingId(null)}
-                onConfirmDelete={() => confirmDelete(item.id)}
-                isLoading={loadingId === item.id}
+                onConfirmDelete={() => confirmDelete(item)}
                 rawPriceValue={rawPrice(item, prices)}
                 numPriceValue={numPrice(item, prices)}
                 subtotalValue={subtotalOf(item, prices)}
                 isSavingPrice={savingPriceIds.has(item.id)}
                 onPriceChange={(value) => setPrice(item.id, value)}
                 onPriceBlur={() => savePrice(item)}
+                onChecklistSave={saveInstantly}
               />
             ))}
           </TableBody>
         </Table>
 
-        {items.length === 0 && (
+        {shownItems.length === 0 && (
           <p className="px-4 py-3 text-muted-foreground">Belum ada barang.</p>
         )}
 
@@ -255,12 +311,11 @@ export function ItemsSection({ pesananId, items, isOwner, isLocked, priceEditabl
             onSave={saveNewItem}
             onCancel={() => { setAddingNew(false); setNewItem(emptyAdd) }}
             onStartAdding={() => setAddingNew(true)}
-            isSaving={loadingId === 'new'}
           />
         )}
 
         {/* Order total — owner only */}
-        {isOwner && items.length > 0 && (
+        {isOwner && shownItems.length > 0 && (
           <div className="flex items-baseline justify-between gap-8 border-t border-border p-4 sm:justify-end">
             <span className="text-muted-foreground">Total</span>
             <span className="font-mono text-heading-section font-bold">{formatRupiah(grandTotal)}</span>

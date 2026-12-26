@@ -9,7 +9,7 @@ import { Button, IconButton } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { TableCell, TableRow } from '@/components/ui/table'
 import { formatRupiah, formatThousandsInput } from '@/lib/utils'
-import type { EditState, SectionItem } from './itemsSectionShared'
+import type { EditState, SaveInstantly, SectionItem } from './itemsSectionShared'
 
 interface ItemRowProps {
   item: SectionItem
@@ -29,13 +29,13 @@ interface ItemRowProps {
   onStartDelete: () => void
   onCancelDelete: () => void
   onConfirmDelete: () => void
-  isLoading: boolean
   rawPriceValue: string
   numPriceValue: number
   subtotalValue: number
   isSavingPrice: boolean
   onPriceChange: (value: string) => void
   onPriceBlur: () => void
+  onChecklistSave: SaveInstantly
 }
 
 /**
@@ -65,13 +65,13 @@ export function ItemRow({
   onStartDelete,
   onCancelDelete,
   onConfirmDelete,
-  isLoading,
   rawPriceValue,
   numPriceValue,
   subtotalValue,
   isSavingPrice,
   onPriceChange,
   onPriceBlur,
+  onChecklistSave,
 }: ItemRowProps) {
   const editNamaRef = useRef<HTMLInputElement>(null)
 
@@ -107,7 +107,7 @@ export function ItemRow({
               }}
             />
             <div className="flex gap-2 max-sm:w-full [&>*]:max-sm:flex-1">
-              <Button onClick={onSaveEdit} disabled={isLoading}>
+              <Button onClick={onSaveEdit}>
                 <Check />
                 Simpan
               </Button>
@@ -128,11 +128,13 @@ export function ItemRow({
         <TableCell cell="lead" className="w-control-lg pr-0">
           <ItemChecklistCheckbox
             itemId={item.id}
+            itemName={item.nama_barang}
             checked={item.dicek_oleh_owner ?? false}
             kind="owner"
             label="Dicek pemilik"
             showLabel={false}
-            disabled={isLocked}
+            disabled={isLocked || item.pending}
+            onSave={onChecklistSave}
           />
         </TableCell>
       )}
@@ -141,6 +143,11 @@ export function ItemRow({
       </TableCell>
       <TableCell cell="primary" className="font-medium wrap-break-word">
         {item.nama_barang}
+        {item.pending && (
+          <Badge variant="neutral" className="ml-2 align-middle">
+            Menyimpan…
+          </Badge>
+        )}
         {isOwner && item.harga_otomatis && (
           <Badge
             variant="neutral"
@@ -153,7 +160,10 @@ export function ItemRow({
       </TableCell>
       {isOwner && (
         <TableCell label="Harga Satuan" align="end" className="w-col-price">
-          {priceEditable ? (
+          {item.pending ? (
+            // The database fills in the customer's last price on save.
+            <span className="font-mono">…</span>
+          ) : priceEditable ? (
             <Input
               type="text"
               inputMode="numeric"
@@ -171,23 +181,25 @@ export function ItemRow({
       )}
       {isOwner && (
         <TableCell label="Subtotal" align="end" className="w-col-wide font-mono">
-          {formatRupiah(subtotalValue)}
+          {item.pending ? '…' : formatRupiah(subtotalValue)}
         </TableCell>
       )}
       <TableCell label="Diambil" className="w-col-wide">
         <HelperItemChecklist
           itemId={item.id}
+          itemName={item.nama_barang}
           qty={item.qty}
           jumlahDiambil={item.jumlah_diambil}
-          disabled={isLocked}
+          disabled={isLocked || item.pending}
+          onSave={onChecklistSave}
         />
       </TableCell>
       {!isLocked && (
         <TableCell cell="action" align="end" className="w-field-narrow">
           <div className="flex justify-end gap-1">
-            {isDeleting ? (
+            {item.pending ? null : isDeleting ? (
               <>
-                <Button variant="destructive" size="sm" onClick={onConfirmDelete} disabled={isLoading}>
+                <Button variant="destructive" size="sm" onClick={onConfirmDelete}>
                   Hapus
                 </Button>
                 <IconButton onClick={onCancelDelete} aria-label="Batal hapus">
