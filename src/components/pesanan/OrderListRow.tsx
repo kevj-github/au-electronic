@@ -219,7 +219,9 @@ function OrderTableRowImpl({
               <DeletePesananButton pesananId={p.id} kode={p.kode_pesanan} onDeleted={onDeleted} />
             </div>
             {tagihan.kind === 'sisa' && paymentError && (
-              <span role="alert" className="max-w-field-narrow text-xs text-danger">{paymentError}</span>
+              <span role="alert" className="max-w-field-narrow whitespace-normal wrap-break-word text-xs text-danger">
+                {paymentError}
+              </span>
             )}
           </div>
         </TableCell>
