@@ -125,6 +125,21 @@ describe('OrderList search', () => {
   })
 })
 
+describe('OrderList initial status', () => {
+  const mixed = [row('ACTIVE', 'A'), row('DONE', 'B', undefined, 'selesai')]
+
+  it('starts on Diproses for owners unless told otherwise', () => {
+    render(<OrderList rows={mixed} isOwner />)
+    expect(visibleCodes()).toEqual(['ACTIVE'])
+  })
+
+  it('can start on every status, as the unpaid list does', () => {
+    render(<OrderList rows={mixed} isOwner initialStatus="semua" />)
+    expect(screen.getByLabelText('Status')).toHaveValue('semua')
+    expect(visibleCodes()).toEqual(['ACTIVE', 'DONE'])
+  })
+})
+
 describe('OrderList date filtering', () => {
   const dated = [
     row('AU.2026.07.00001', 'A', '2026-07-15T10:00:00.000Z'),
