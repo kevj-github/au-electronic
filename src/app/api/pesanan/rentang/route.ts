@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { requireOwner } from '@/lib/supabase/require-owner'
 import { ownerOrderListSelect } from '@/lib/pesanan-select'
-import { PESANAN_LIST_LIMIT } from '@/lib/pesanan-list'
+import { PESANAN_RANGE_LIMIT } from '@/lib/pesanan-list'
 import { toOrderRows, type PesananWithRelations } from '@/components/pesanan/order-row'
 import type { StatusPesanan } from '@/lib/types'
 
@@ -37,7 +37,7 @@ export async function GET(request: NextRequest): Promise<Response> {
   if (to) query = query.lte('created_at', to)
   const { data, error } = await query
     .order('created_at', { ascending: false })
-    .limit(PESANAN_LIST_LIMIT + 1)
+    .limit(PESANAN_RANGE_LIMIT + 1)
     .returns<PesananWithRelations[]>()
 
   if (error || !data) {
@@ -46,8 +46,8 @@ export async function GET(request: NextRequest): Promise<Response> {
 
   return Response.json(
     {
-      rows: toOrderRows(data.slice(0, PESANAN_LIST_LIMIT), true),
-      capped: data.length > PESANAN_LIST_LIMIT,
+      rows: toOrderRows(data.slice(0, PESANAN_RANGE_LIMIT), true),
+      capped: data.length > PESANAN_RANGE_LIMIT,
     },
     { headers },
   )

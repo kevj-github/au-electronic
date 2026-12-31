@@ -6,8 +6,6 @@ import type { RealtimeSignal } from './use-realtime-refresh'
 
 export interface OrderHistory {
   rows: OrderRow[]
-  /** Only the newest orders were loaded; more exist. */
-  capped: boolean
   /** `loading` only while there is nothing to show; a reload stays `ready`. */
   state: 'loading' | 'ready' | 'error'
   retry: () => void
@@ -30,7 +28,6 @@ const RELOAD_DELAY_MS = 300
  */
 export function useOrderHistory(): OrderHistory {
   const [rows, setRows] = useState<OrderRow[]>([])
-  const [capped, setCapped] = useState(false)
   const [state, setState] = useState<OrderHistory['state']>('loading')
 
   const heldIds = useRef(new Set<string>())
@@ -47,14 +44,23 @@ export function useOrderHistory(): OrderHistory {
     inFlight.current = controller
     stale.current = false
     try {
-      const response = await fetch('/api/pesanan/riwayat', { signal: controller.signal })
-      // An expired login is redirected to the login page, which is a 200.
-      if (!response.ok || response.redirected) throw new Error('Riwayat unavailable')
-      const body = (await response.json()) as { rows: OrderRow[]; capped: boolean }
-      if (controller.signal.aborted) return
-      heldIds.current = new Set(body.rows.map((row) => row.p.id))
-      setRows(body.rows)
-      setCapped(body.capped)
+      const fetchedRows: OrderRow[] = []
+      let cursor: string | null = null
+      do {
+        const url: string = cursor
+          ? `/api/pesanan/riwayat?after=${encodeURIComponent(cursor)}`
+          : '/api/pesanan/riwayat'
+        const response = await fetch(url, { signal: controller.signal })
+        // An expired login is redirected to the login page, which is a 200.
+        if (!response.ok || response.redirected) throw new Error('Riwayat unavailable')
+        const body = (await response.json()) as { rows: OrderRow[]; nextCursor: string | null }
+        if (controller.signal.aborted) return
+        fetchedRows.push(...body.rows)
+        cursor = body.nextCursor
+      } while (cursor)
+
+      heldIds.current = new Set(fetchedRows.map((row) => row.p.id))
+      setRows(fetchedRows)
       setState('ready')
     } catch {
       if (controller.signal.aborted) return
@@ -123,7 +129,7 @@ export function useOrderHistory(): OrderHistory {
   }, [load])
 
   return useMemo(
-    () => ({ rows, capped, state, retry, remove, setNeeded, handleSignal }),
-    [rows, capped, state, retry, remove, setNeeded, handleSignal],
+    () => ({ rows, state, retry, remove, setNeeded, handleSignal }),
+    [rows, state, retry, remove, setNeeded, handleSignal],
   )
 }

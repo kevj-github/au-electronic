@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import { requireOwner } from '@/lib/supabase/require-owner'
 import type { MetodePembayaran } from '@/lib/types'
@@ -40,6 +41,30 @@ export async function createPembayaran(
 
   if (error) return { error: error.message }
 
+  revalidatePath(`/pesanan/${pesananId}`)
+  return {}
+}
+
+export async function lunasiPesanan(
+  pesananId: string,
+  tanggalBayar: string,
+): Promise<{ error?: string }> {
+  const supabase = await createClient()
+  const ownerError = await requireOwner(supabase)
+  if (ownerError) return ownerError
+
+  if (!z.iso.date().safeParse(tanggalBayar).success) {
+    return { error: 'Tanggal pembayaran tidak valid.' }
+  }
+
+  const { error } = await supabase.rpc('lunasi_pesanan', {
+    p_pesanan_id: pesananId,
+    p_tanggal_bayar: tanggalBayar,
+  })
+  if (error) return { error: 'Gagal melunasi pesanan.' }
+
+  revalidatePath('/pesanan')
+  revalidatePath('/dashboard')
   revalidatePath(`/pesanan/${pesananId}`)
   return {}
 }

@@ -23,7 +23,7 @@ import type { OrderHistory } from '@/hooks/use-order-history'
 import { useOrderRange } from '@/hooks/use-order-range'
 import { FullSearchPrompt } from '@/components/ui/full-search-prompt'
 import { searchAllPesanan } from '@/app/(app)/pesanan/search-actions'
-import { PESANAN_LIST_LIMIT } from '@/lib/pesanan-list'
+import { compareNewestOrders, PESANAN_RANGE_LIMIT } from '@/lib/pesanan-list'
 import type { StatusPesanan } from '@/lib/types'
 // Types only — erased at compile time, so importing them from the server-safe
 // module does not drag it into the client bundle. The functions that live there
@@ -88,8 +88,8 @@ export function OrderList({
 
   const createdFrom = dayBound(dateFrom, startOfDay)
   const createdTo = dayBound(dateTo, endOfDay)
-  // With a date set, the owner's /pesanan asks the database, since the loaded
-  // orders are only the newest. Lists without `history` hold a fixed subset.
+  // The owner's date-range query can finish independently of the background
+  // history load. Lists without `history` filter only the rows they were given.
   const range = useOrderRange(
     history && (createdFrom || createdTo) ? { status, createdFrom, createdTo } : null,
     serverRows,
@@ -102,7 +102,7 @@ export function OrderList({
     // server's Diproses row is the current one, so it wins.
     const activeIds = new Set(serverRows.map((row) => row.p.id))
     return [...serverRows, ...historyRows.filter((row) => !activeIds.has(row.p.id))].sort(
-      (a, b) => Date.parse(b.p.created_at) - Date.parse(a.p.created_at),
+      (a, b) => compareNewestOrders(a.p, b.p),
     )
   }, [serverRows, historyRows])
 
@@ -118,8 +118,7 @@ export function OrderList({
   // Whether orders matching the selected status may exist beyond those loaded.
   const incomplete = range.active
     ? range.capped || range.state === 'error'
-    : (truncated && (!history || status === 'diproses' || status === 'semua')) ||
-      (showsHistory && (history.capped || history.state === 'error'))
+    : truncated || (showsHistory && history.state === 'error')
 
   const removeFromHistory = history?.remove
   const removeFromRange = range.remove
@@ -129,6 +128,13 @@ export function OrderList({
       removeFromRange(id)
     },
     [removeFromHistory, removeFromRange],
+  )
+  const signalHistory = history?.handleSignal
+  const handlePaid = useCallback(
+    ({ id, status }: OrderRow['p']) => {
+      signalHistory?.({ type: 'UPDATE', id, status, updatedAt: null })
+    },
+    [signalHistory],
   )
 
   /**
@@ -251,17 +257,13 @@ export function OrderList({
       )}
 
       {showsHistory && !fullSearch.rows && (
-        <LoadNotice
-          load={history}
-          noun="pesanan lama"
-          cappedMessage={`Menampilkan ${PESANAN_LIST_LIMIT} pesanan lama terbaru.`}
-        />
+        <LoadNotice load={history} noun="pesanan lama" />
       )}
       {range.active && !fullSearch.rows && (
         <LoadNotice
           load={range}
           noun="pesanan pada tanggal ini"
-          cappedMessage={`Menampilkan ${PESANAN_LIST_LIMIT} pesanan terbaru pada rentang ini. Persempit tanggal untuk melihat yang lebih lama.`}
+          cappedMessage={range.capped ? `Menampilkan ${PESANAN_RANGE_LIMIT} pesanan terbaru pada rentang ini. Persempit tanggal untuk melihat yang lebih lama.` : undefined}
         />
       )}
 
@@ -311,6 +313,7 @@ export function OrderList({
                     row={row}
                     isOwner={isOwner}
                     onDeleted={handleDeleted}
+                    onPaid={handlePaid}
                   />
                 ))}
               </TableBody>
@@ -329,10 +332,10 @@ export function OrderList({
 }
 
 interface LoadNoticeProps {
-  load: { state: 'loading' | 'ready' | 'error'; capped: boolean; retry: () => void }
+  load: { state: 'loading' | 'ready' | 'error'; retry: () => void }
   /** What is being loaded, e.g. "pesanan lama". */
   noun: string
-  cappedMessage: string
+  cappedMessage?: string
 }
 
 /** What a load that feeds the current filter is doing. */
@@ -354,6 +357,6 @@ function LoadNotice({ load, noun, cappedMessage }: LoadNoticeProps) {
       </div>
     )
   }
-  if (!load.capped) return null
+  if (!cappedMessage) return null
   return <p className="text-sm text-muted-foreground">{cappedMessage}</p>
 }
