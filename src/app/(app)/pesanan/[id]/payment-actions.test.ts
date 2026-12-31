@@ -16,6 +16,7 @@ interface Op {
 const ops: Op[] = []
 const revalidatePath = vi.fn()
 const requireOwner = vi.fn()
+const rpc = vi.fn()
 
 let singleData: unknown = null
 let writeError: { message: string } | null = null
@@ -45,6 +46,7 @@ function makeClient() {
   }
   return {
     from,
+    rpc,
     auth: { getUser: async () => ({ data: { user: { id: 'owner-1' } } }) },
   }
 }
@@ -73,6 +75,39 @@ beforeEach(() => {
   writeError = null
   revalidatePath.mockReset()
   requireOwner.mockReset().mockResolvedValue(null)
+  rpc.mockReset().mockResolvedValue({ data: true, error: null })
+})
+
+describe('lunasiPesanan', () => {
+  it.each([true, false])('asks the database to settle the balance and refreshes all affected pages (payment inserted: %s)', async (inserted) => {
+    rpc.mockResolvedValue({ data: inserted, error: null })
+    const { lunasiPesanan } = await actions()
+
+    expect(await lunasiPesanan('p1', '2026-12-31')).toEqual({})
+    expect(rpc).toHaveBeenCalledExactlyOnceWith('lunasi_pesanan', {
+      p_pesanan_id: 'p1',
+      p_tanggal_bayar: '2026-12-31',
+    })
+    expect(ops).toEqual([])
+    expect(revalidatePath.mock.calls.flat()).toEqual(['/pesanan', '/dashboard', '/pesanan/p1'])
+  })
+
+  it('rejects non-owners and invalid dates before writing', async () => {
+    const { lunasiPesanan } = await actions()
+    requireOwner.mockResolvedValueOnce(OWNER_ERROR)
+    expect(await lunasiPesanan('p1', '2026-12-31')).toEqual(OWNER_ERROR)
+    expect(await lunasiPesanan('p1', '2026-02-29')).toEqual({ error: 'Tanggal pembayaran tidak valid.' })
+    expect(rpc).not.toHaveBeenCalled()
+    expect(revalidatePath).not.toHaveBeenCalled()
+  })
+
+  it('reports a payment failure without revalidating', async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: 'database detail' } })
+    const { lunasiPesanan } = await actions()
+
+    expect(await lunasiPesanan('p1', '2026-12-31')).toEqual({ error: 'Gagal melunasi pesanan.' })
+    expect(revalidatePath).not.toHaveBeenCalled()
+  })
 })
 
 describe('createPembayaran amount validation', () => {

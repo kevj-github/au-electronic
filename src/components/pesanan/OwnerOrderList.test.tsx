@@ -15,7 +15,12 @@ vi.mock('@/hooks/use-realtime-refresh', () => ({
   useRealtimeRefresh: (...a: unknown[]) => useRealtimeRefresh(...a),
 }))
 vi.mock('@/app/(app)/pesanan/search-actions', () => ({ searchAllPesanan: vi.fn() }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }))
+const lunasiPesanan = vi.fn()
+vi.mock('@/app/(app)/pesanan/[id]/payment-actions', () => ({
+  lunasiPesanan: (...args: unknown[]) => lunasiPesanan(...args),
+}))
+const push = vi.fn()
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push }) }))
 vi.mock('./DeletePesananButton', () => ({
   DeletePesananButton: ({ pesananId, onDeleted }: { pesananId: string; onDeleted?: (id: string) => void }) => (
     <button onClick={() => onDeleted?.(pesananId)}>hapus {pesananId}</button>
@@ -46,15 +51,17 @@ const LOADING = 'Memuat pesanan lama…'
 const ACTIVE = [row('D1', 'diproses', '2026-08-02T00:00:00Z')]
 const OLD = [row('S1', 'selesai', '2026-08-03T00:00:00Z'), row('B1', 'dibatalkan')]
 
-function show(active = ACTIVE, props: Partial<{ truncated: boolean; totalCount: number | null }> = {}) {
-  return render(<OwnerOrderList rows={active} truncated={false} totalCount={3} {...props} />)
+function show(active = ACTIVE, props: Partial<{ totalCount: number | null }> = {}) {
+  return render(<OwnerOrderList rows={active} totalCount={3} {...props} />)
 }
 
 beforeEach(() => {
   useRealtimeRefresh.mockClear()
   useOrderHistory.mockClear()
+  lunasiPesanan.mockReset().mockResolvedValue({})
+  push.mockClear()
   history = {
-    rows: OLD, capped: false, state: 'ready',
+    rows: OLD, state: 'ready',
     retry: vi.fn(), remove: vi.fn(), setNeeded: vi.fn(), handleSignal: vi.fn(),
   }
 })
@@ -101,15 +108,6 @@ describe('OwnerOrderList', () => {
     expect(history.retry).toHaveBeenCalledTimes(1)
   })
 
-  it('says when only the newest older orders are loaded', async () => {
-    history = { ...history, capped: true }
-    show()
-    const notice = 'Menampilkan 500 pesanan lama terbaru.'
-    expect(screen.queryByText(notice)).not.toBeInTheDocument()
-    await pick('selesai')
-    expect(screen.getByText(notice)).toBeInTheDocument()
-  })
-
   it('merges newest first, and the Diproses copy of an order wins', async () => {
     history = { ...history, rows: [...OLD, row('D1', 'selesai', '2026-08-02T00:00:00Z')] }
     show()
@@ -141,8 +139,17 @@ describe('OwnerOrderList', () => {
     expect(history.remove).toHaveBeenCalledWith('S1')
   })
 
-  it('offers the full search only where loaded rows are incomplete', async () => {
-    history = { ...history, capped: true }
+  it('omits the full-search prompt when the history is complete', async () => {
+    show()
+    await userEvent.type(screen.getByPlaceholderText(/Cari kode pesanan/), 'zzz')
+    const button = () => screen.queryByRole('button', { name: 'Cari di semua pesanan' })
+    expect(button()).not.toBeInTheDocument()
+    await pick('selesai')
+    expect(button()).not.toBeInTheDocument()
+  })
+
+  it('offers the full search if history fails for the chosen status', async () => {
+    history = { ...history, state: 'error' }
     show()
     await userEvent.type(screen.getByPlaceholderText(/Cari kode pesanan/), 'zzz')
     const button = () => screen.queryByRole('button', { name: 'Cari di semua pesanan' })
@@ -155,6 +162,46 @@ describe('OwnerOrderList', () => {
 it('loads no history for a plain OrderList, as on the dashboard', () => {
   render(<OrderList rows={ACTIVE} isOwner />)
   expect(useOrderHistory).not.toHaveBeenCalled()
+})
+
+describe('one-click payment', () => {
+  it('records a transfer for the selected order using the click date and refreshes history', async () => {
+    show()
+    await pick('selesai')
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 31, 0, 1))
+    try {
+      const button = screen.getByRole('button', { name: 'Lunasi pesanan S1 via transfer' })
+      expect(button).toHaveTextContent('L')
+      expect(within(button.closest('td')!).getByRole('button', { name: 'hapus S1' })).toBeInTheDocument()
+      await userEvent.click(button)
+      expect(lunasiPesanan).toHaveBeenCalledExactlyOnceWith('S1', '2026-12-31')
+      expect(history.handleSignal).toHaveBeenCalledWith({ type: 'UPDATE', id: 'S1', status: 'selesai', updatedAt: null })
+      expect(push).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('shows an error in the dashboard list and allows a retry', async () => {
+    lunasiPesanan.mockRejectedValueOnce(new Error('network'))
+    render(<OrderList rows={OLD} isOwner initialStatus="semua" />)
+    const button = screen.getByRole('button', { name: 'Lunasi pesanan S1 via transfer' })
+    await userEvent.click(button)
+    expect(screen.getByRole('alert')).toHaveTextContent('Gagal melunasi pesanan.')
+    await userEvent.click(button)
+    expect(lunasiPesanan).toHaveBeenCalledTimes(2)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('omits the shortcut for helpers and for orders with no outstanding balance', () => {
+    const paid = { ...ACTIVE[0], view: { ...ACTIVE[0].view, tagihan: { kind: 'lunas' as const } } }
+    const { rerender } = render(<OrderList rows={ACTIVE} isOwner={false} />)
+    expect(screen.queryByRole('button', { name: /Lunasi pesanan/ })).not.toBeInTheDocument()
+    rerender(<OrderList rows={[paid]} isOwner />)
+    expect(screen.getByText('Lunas')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Lunasi pesanan/ })).not.toBeInTheDocument()
+  })
 })
 
 describe('OwnerOrderList with a date range', () => {
@@ -170,14 +217,14 @@ describe('OwnerOrderList with a date range', () => {
   }
 
   beforeEach(() => {
-    // The browser holds only newer orders, as in production.
-    history = { ...history, rows: [row('DEC', 'selesai', '2026-12-10T10:00:00Z')], capped: true }
+    // The date query can supply rows the history load has yet to bring in.
+    history = { ...history, rows: [row('DEC', 'selesai', '2026-12-10T10:00:00Z')] }
     fetchMock.mockReset().mockResolvedValue(reply([AUG]))
     vi.stubGlobal('fetch', fetchMock)
   })
   afterEach(() => vi.unstubAllGlobals())
 
-  it('finds an order too old to be among the loaded ones', async () => {
+  it('finds an order that is missing from the current history', async () => {
     show()
     await pick('selesai')
     expect(fetchMock).not.toHaveBeenCalled()
@@ -239,7 +286,7 @@ describe('OwnerOrderList with a date range', () => {
     expect(codes()).toEqual([])
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
     fetchMock.mockResolvedValue(reply([AUG]))
-    rerender(<OwnerOrderList rows={[...ACTIVE]} truncated={false} totalCount={3} />)
+    rerender(<OwnerOrderList rows={[...ACTIVE]} totalCount={3} />)
     await waitFor(() => expect(codes()).toEqual(['AUG']))
   })
 

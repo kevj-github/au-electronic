@@ -7,8 +7,8 @@ interface Pending { signal: AbortSignal; resolve: (r: unknown) => void; reject: 
 let requests: Pending[] = []
 
 const row = (id: string) => ({ p: { id }, view: {} })
-const ok = (ids: string[], capped = false) => ({
-  ok: true, redirected: false, json: async () => ({ rows: ids.map(row), capped }),
+const ok = (ids: string[], nextCursor: string | null = null) => ({
+  ok: true, redirected: false, json: async () => ({ rows: ids.map(row), nextCursor }),
 })
 const signal = (type: RealtimeSignal['type'], id: string, status: string | null = null): RealtimeSignal =>
   ({ type, id, status, updatedAt: null })
@@ -38,14 +38,20 @@ const ids = (view: { result: { current: ReturnType<typeof useOrderHistory> } }) 
   view.result.current.rows.map((r) => r.p.id)
 
 describe('useOrderHistory', () => {
-  it('loads once after mount', async () => {
+  it('loads every page in the background before publishing the combined rows', async () => {
     const view = renderHook(() => useOrderHistory())
     expect(fetch).toHaveBeenCalledWith('/api/pesanan/riwayat', expect.anything())
     expect(view.result.current.state).toBe('loading')
-    await reply(0, ok(['a'], true))
-    expect(view.result.current).toMatchObject({ state: 'ready', capped: true })
-    expect(ids(view)).toEqual(['a'])
-    expect(requests).toHaveLength(1)
+    await reply(0, ok(['a'], 'a'))
+    expect(fetch).toHaveBeenLastCalledWith('/api/pesanan/riwayat?after=a', expect.anything())
+    expect(view.result.current.state).toBe('loading')
+    expect(ids(view)).toEqual([])
+    await reply(1, ok(['b'], 'b'))
+    expect(fetch).toHaveBeenLastCalledWith('/api/pesanan/riwayat?after=b', expect.anything())
+    await reply(2, ok(['c']))
+    expect(view.result.current.state).toBe('ready')
+    expect(ids(view)).toEqual(['a', 'b', 'c'])
+    expect(requests).toHaveLength(3)
   })
 
   it.each([
@@ -100,14 +106,29 @@ describe('useOrderHistory', () => {
 
   it('never brings back an order deleted while a load was open', async () => {
     const view = renderHook(() => useOrderHistory())
+    await reply(0, ok(['a'], 'a'))
     act(() => view.result.current.remove('a'))
-    expect(requests[0].signal.aborted).toBe(true)
-    await reply(0, ok(['a', 'b']))
+    expect(requests[1].signal.aborted).toBe(true)
+    await reply(1, ok(['b'], 'b'))
     expect(ids(view)).toEqual([])
     await wait(300)
-    expect(requests).toHaveLength(2)
-    await reply(1, ok(['b']))
+    expect(requests).toHaveLength(3)
+    expect(fetch).toHaveBeenLastCalledWith('/api/pesanan/riwayat', expect.anything())
+    await reply(2, ok(['b']))
     expect(ids(view)).toEqual(['b'])
+  })
+
+  it('retries from the first page after a later page fails', async () => {
+    const view = await loaded(['a', 'older'])
+    act(() => view.result.current.retry())
+    await reply(1, ok(['b'], 'b'))
+    await reply(2, { ok: false })
+    expect(view.result.current.state).toBe('error')
+    expect(ids(view)).toEqual(['a', 'older'])
+    act(() => view.result.current.retry())
+    expect(fetch).toHaveBeenLastCalledWith('/api/pesanan/riwayat', expect.anything())
+    await reply(3, ok(['b', 'c']))
+    expect(ids(view)).toEqual(['b', 'c'])
   })
 
   it('drops a deleted row at once', async () => {

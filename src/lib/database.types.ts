@@ -571,6 +571,10 @@ export type Database = {
       }
       keluarkan_ejaan: { Args: { p_kunci: string }; Returns: undefined }
       kunci_barang: { Args: { p_nama: string }; Returns: string }
+      lunasi_pesanan: {
+        Args: { p_pesanan_id: string; p_tanggal_bayar: string }
+        Returns: boolean
+      }
       nama_standar: { Args: { p_kuncis: string[] }; Returns: string }
       next_kode_pesanan: { Args: Record<PropertyKey, never>; Returns: string }
       penjualan_barang: {

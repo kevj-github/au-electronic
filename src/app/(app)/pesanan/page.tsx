@@ -13,8 +13,30 @@ import { OwnerOrderList } from '@/components/pesanan/OwnerOrderList'
 import { toOrderRows, type PesananWithRelations } from '@/components/pesanan/order-row'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/page-header'
-import { PESANAN_LIST_LIMIT } from '@/lib/pesanan-list'
+import { compareNewestOrders, PESANAN_BATCH_SIZE } from '@/lib/pesanan-list'
 import { itemsEmbed, ownerOrderListSelect } from '@/lib/pesanan-select'
+
+async function fetchDiprosesOrders(supabase: Awaited<ReturnType<typeof createClient>>, select: string) {
+  const orders: PesananWithRelations[] = []
+  let after: string | null = null
+  for (;;) {
+    const query = supabase
+      .from('pesanan')
+      .select(select)
+      .eq('status', 'diproses')
+    if (after !== null) query.lt('id', after)
+    const { data, error } = await query
+      .order('id', { ascending: false })
+      .limit(PESANAN_BATCH_SIZE)
+      .returns<PesananWithRelations[]>()
+
+    // A partial list would hide orders that still need processing.
+    if (error || !data) throw new Error('Gagal memuat pesanan.')
+    orders.push(...data)
+    if (data.length < PESANAN_BATCH_SIZE) return orders.sort(compareNewestOrders)
+    after = data.at(-1)!.id
+  }
+}
 
 export default async function PesananPage() {
   const [user, pesananLocked] = await Promise.all([
@@ -39,25 +61,17 @@ export default async function PesananPage() {
 
   // Everyone starts on Diproses, across all dates. For owners the finished and
   // cancelled orders (nearly all of them) load after the page shows; see
-  // OwnerOrderList. `count: 'exact'` stays accurate even if the list is capped.
-  const [{ data: pesananList, count: diprosesCount, error }, allOrders] = await Promise.all([
-    supabase
-      .from('pesanan')
-      .select(select, { count: 'exact' })
-      .eq('status', 'diproses')
-      .order('created_at', { ascending: false })
-      .limit(PESANAN_LIST_LIMIT)
-      .returns<PesananWithRelations[]>(),
+  // OwnerOrderList.
+  const [pesananList, allOrders] = await Promise.all([
+    fetchDiprosesOrders(supabase, select),
     isOwner ? supabase.from('pesanan').select('id', { count: 'exact', head: true }) : null,
   ])
-  // An empty list would read as "nothing to do", so show the error screen.
-  if (isOwner && error) throw new Error('Gagal memuat pesanan.')
 
   // The helper select above already omits tanggal_pengiriman, so nothing is
   // stripped here — this only fills the field the shared type requires.
   const visiblePesananList = isOwner
-    ? (pesananList ?? [])
-    : (pesananList ?? []).map((p) => ({ ...p, tanggal_pengiriman: null }))
+    ? pesananList
+    : pesananList.map((p) => ({ ...p, tanggal_pengiriman: null }))
 
   // Collapse each order's embedded items/pembayaran into its row view here, on
   // the server. OrderList only ever reduced them to four numbers per order, so
@@ -65,10 +79,8 @@ export default async function PesananPage() {
   // the RSC payload to render a handful of totals.
   const rows = toOrderRows(visiblePesananList, isOwner)
 
-  const listTruncated = (diprosesCount ?? rows.length) > rows.length
   // Null when the owner's count could not be read: leave it out, don't guess.
-  const totalPesanan = allOrders ? allOrders.count : (diprosesCount ?? rows.length)
-  const cutOff = !isOwner && listTruncated ? ` — menampilkan ${rows.length} terbaru` : ''
+  const totalPesanan = allOrders ? allOrders.count : rows.length
 
   return (
     <div className="flex flex-col gap-4">
@@ -76,7 +88,7 @@ export default async function PesananPage() {
       {!isOwner && <RealtimeRefresh table="pesanan" />}
       <PageHeader
         title="Pesanan"
-        description={totalPesanan === null ? undefined : `${totalPesanan} pesanan${cutOff}`}
+        description={totalPesanan === null ? undefined : `${totalPesanan} pesanan`}
         actions={
           !isLocked && (
             <Button nativeButton={false} render={<Link href="/pesanan/baru" />}>
@@ -86,9 +98,9 @@ export default async function PesananPage() {
         }
       />
       {isOwner ? (
-        <OwnerOrderList rows={rows} truncated={listTruncated} totalCount={totalPesanan} />
+        <OwnerOrderList rows={rows} totalCount={totalPesanan} />
       ) : (
-        <OrderList rows={rows} isOwner={false} truncated={listTruncated} />
+        <OrderList rows={rows} isOwner={false} />
       )}
     </div>
   )

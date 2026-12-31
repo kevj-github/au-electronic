@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button'
 import type { Pelanggan } from '@/lib/types'
 import { PageHeader } from '@/components/ui/page-header'
 
-/** See PESANAN_LIST_LIMIT in pesanan/page.tsx — same rationale, same cap. */
+/** Keep the initial list below PostgREST's result cap. */
 const PELANGGAN_LIST_LIMIT = 500
 
 export default async function PelangganPage() {

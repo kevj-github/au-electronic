@@ -1,6 +1,6 @@
 'use client'
 
-import { memo, useState, type MouseEvent } from 'react'
+import { memo, useState, useTransition, type MouseEvent } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { format } from 'date-fns'
@@ -8,6 +8,8 @@ import { id as idLocale } from 'date-fns/locale'
 import { Pencil } from 'lucide-react'
 import { formatRupiah } from '@/lib/utils'
 import { updateTanggalPengiriman } from '@/app/(app)/pesanan/actions'
+import { lunasiPesanan } from '@/app/(app)/pesanan/[id]/payment-actions'
+import { IconButton } from '@/components/ui/button'
 import { TableCell, TableRow } from '@/components/ui/table'
 import { DatePickerButton } from '@/components/ui/date-picker-button'
 import { StatusBadge } from './StatusBadge'
@@ -103,6 +105,7 @@ interface OrderTableRowProps {
   isOwner: boolean
   /** Must keep its identity between renders, or it defeats the memo below. */
   onDeleted?: (id: string) => void
+  onPaid?: (order: OrderRow['p']) => void
 }
 
 /**
@@ -121,8 +124,11 @@ function OrderTableRowImpl({
   },
   isOwner,
   onDeleted,
+  onPaid,
 }: OrderTableRowProps) {
   const router = useRouter()
+  const [paying, startPaying] = useTransition()
+  const [paymentError, setPaymentError] = useState<string | null>(null)
   const href = `/pesanan/${p.id}`
   const nama = p.pelanggan?.nama ?? p.nama_pelanggan ?? '—'
 
@@ -130,12 +136,26 @@ function OrderTableRowImpl({
     const target = e.target as HTMLElement
     // Clicks inside portalled popovers/dialogs bubble through React, not the DOM.
     if (!e.currentTarget.contains(target)) return
-    if (target.closest('a, button, input, select, label')) return
+    if (target.closest('a, button, input, select, label, [data-cell="action"]')) return
     if (e.metaKey || e.ctrlKey) {
       window.open(href, '_blank', 'noopener')
       return
     }
     router.push(href)
+  }
+
+  function payBalance() {
+    const tanggalBayar = format(new Date(), 'yyyy-MM-dd')
+    setPaymentError(null)
+    startPaying(async () => {
+      try {
+        const result = await lunasiPesanan(p.id, tanggalBayar)
+        if (result.error) setPaymentError(result.error)
+        else onPaid?.(p)
+      } catch {
+        setPaymentError('Gagal melunasi pesanan.')
+      }
+    })
   }
 
   return (
@@ -182,7 +202,26 @@ function OrderTableRowImpl({
       </TableCell>
       {isOwner && (
         <TableCell cell="action" align="end" className="w-field-narrow">
-          <DeletePesananButton pesananId={p.id} kode={p.kode_pesanan} onDeleted={onDeleted} />
+          <div className="inline-flex flex-col items-end">
+            <div className="flex items-center gap-1">
+              {tagihan.kind === 'sisa' && (
+                <IconButton
+                  type="button"
+                  title="Lunasi via transfer"
+                  aria-label={`Lunasi pesanan ${p.kode_pesanan} via transfer`}
+                  aria-busy={paying}
+                  disabled={paying}
+                  onClick={payBalance}
+                >
+                  <span aria-hidden="true" className="text-sm font-semibold text-success">L</span>
+                </IconButton>
+              )}
+              <DeletePesananButton pesananId={p.id} kode={p.kode_pesanan} onDeleted={onDeleted} />
+            </div>
+            {tagihan.kind === 'sisa' && paymentError && (
+              <span role="alert" className="max-w-field-narrow text-xs text-danger">{paymentError}</span>
+            )}
+          </div>
         </TableCell>
       )}
     </TableRow>
