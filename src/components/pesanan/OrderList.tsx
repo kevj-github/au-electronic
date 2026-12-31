@@ -1,7 +1,7 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
-import { parseISO, startOfDay, endOfDay } from 'date-fns'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { parseISO, startOfDay, endOfDay, isValid } from 'date-fns'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Pagination } from '@/components/ui/pagination'
@@ -20,6 +20,7 @@ import { useSearchable } from '@/hooks/use-searchable'
 import { usePagedList } from '@/hooks/use-paged-list'
 import { useFullSearch } from '@/hooks/use-full-search'
 import type { OrderHistory } from '@/hooks/use-order-history'
+import { useOrderRange } from '@/hooks/use-order-range'
 import { FullSearchPrompt } from '@/components/ui/full-search-prompt'
 import { searchAllPesanan } from '@/app/(app)/pesanan/search-actions'
 import { PESANAN_LIST_LIMIT } from '@/lib/pesanan-list'
@@ -43,6 +44,8 @@ export type {
 interface OrderListProps {
   rows: OrderRow[]
   isOwner: boolean
+  /** Status filter to start on. Owners default to Diproses, helpers to all. */
+  initialStatus?: StatusPesanan | 'semua'
   /**
    * `rows` is only the newest part of all orders, so offer a full search. Leave
    * unset for a list that is a subset by design (the dashboard's unpaid orders).
@@ -65,16 +68,35 @@ const statusOptions: Array<{ value: StatusPesanan | 'semua'; label: string }> =
 
 const PAGE_SIZE = 10
 
-export function OrderList({ rows: serverRows, isOwner, truncated = false, history }: OrderListProps) {
+/** The instant a picked day starts or ends here, or null for no usable date. */
+function dayBound(day: string, edge: (date: Date) => Date): string | null {
+  const date = parseISO(day)
+  return isValid(date) ? edge(date).toISOString() : null
+}
+
+export function OrderList({
+  rows: serverRows,
+  isOwner,
+  initialStatus = isOwner ? 'diproses' : 'semua',
+  truncated = false,
+  history,
+}: OrderListProps) {
   const [query, setQuery] = useState('')
-  const [status, setStatus] = useState<StatusPesanan | 'semua'>(
-    isOwner ? 'diproses' : 'semua',
-  )
+  const [status, setStatus] = useState<StatusPesanan | 'semua'>(initialStatus)
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
 
+  const createdFrom = dayBound(dateFrom, startOfDay)
+  const createdTo = dayBound(dateTo, endOfDay)
+  // With a date set, the owner's /pesanan asks the database, since the loaded
+  // orders are only the newest. Lists without `history` hold a fixed subset.
+  const range = useOrderRange(
+    history && (createdFrom || createdTo) ? { status, createdFrom, createdTo } : null,
+    serverRows,
+  )
+
   const historyRows = history?.rows
-  const rows = useMemo(() => {
+  const loadedRows = useMemo(() => {
     if (!historyRows) return serverRows
     // An order that was just reopened can still be in the older copy. The
     // server's Diproses row is the current one, so it wins.
@@ -84,16 +106,30 @@ export function OrderList({ rows: serverRows, isOwner, truncated = false, histor
     )
   }, [serverRows, historyRows])
 
-  const showsHistory = history !== undefined && status !== 'diproses'
+  // Until the range arrives (or if it fails), show the loaded orders that match.
+  const rows = range.rows ?? loadedRows
+
+  const showsHistory = history !== undefined && status !== 'diproses' && !range.active
   const setHistoryNeeded = history?.setNeeded
   useEffect(() => {
     setHistoryNeeded?.(showsHistory)
   }, [setHistoryNeeded, showsHistory])
 
   // Whether orders matching the selected status may exist beyond those loaded.
-  const incomplete =
-    (truncated && (!history || status === 'diproses' || status === 'semua')) ||
-    (showsHistory && (history.capped || history.state === 'error'))
+  const incomplete = range.active
+    ? range.capped || range.state === 'error'
+    : (truncated && (!history || status === 'diproses' || status === 'semua')) ||
+      (showsHistory && (history.capped || history.state === 'error'))
+
+  const removeFromHistory = history?.remove
+  const removeFromRange = range.remove
+  const handleDeleted = useCallback(
+    (id: string) => {
+      removeFromHistory?.(id)
+      removeFromRange(id)
+    },
+    [removeFromHistory, removeFromRange],
+  )
 
   /**
    * Search text, lowercased once per order rather than once per order *per
@@ -121,8 +157,8 @@ export function OrderList({ rows: serverRows, isOwner, truncated = false, histor
     // Hoisted out of the row loop: these depend only on the filter inputs, but
     // sat inside the predicate, so each keystroke re-parsed the same two dates
     // once per order — 1000 extra parses on a full 500-order list.
-    const fromMs = dateFrom ? startOfDay(parseISO(dateFrom)).getTime() : null
-    const toMs = dateTo ? endOfDay(parseISO(dateTo)).getTime() : null
+    const fromMs = createdFrom ? Date.parse(createdFrom) : null
+    const toMs = createdTo ? Date.parse(createdTo) : null
 
     return searchable
       .filter(({ item: row, haystack }) => {
@@ -135,15 +171,15 @@ export function OrderList({ rows: serverRows, isOwner, truncated = false, histor
         return !q || haystack.includes(q)
       })
       .map(({ item }) => item)
-  }, [searchable, createdAtByRow, query, status, dateFrom, dateTo])
+  }, [searchable, createdAtByRow, query, status, createdFrom, createdTo])
 
   const filterKey = JSON.stringify([query, status, dateFrom, dateTo])
   const fullSearch = useFullSearch<OrderRow>(filterKey, rows, () =>
     searchAllPesanan({
       query,
       status,
-      createdFrom: dateFrom ? startOfDay(parseISO(dateFrom)).toISOString() : null,
-      createdTo: dateTo ? endOfDay(parseISO(dateTo)).toISOString() : null,
+      createdFrom,
+      createdTo,
     }),
   )
   const results = fullSearch.rows ?? filtered
@@ -153,7 +189,7 @@ export function OrderList({ rows: serverRows, isOwner, truncated = false, histor
   const { totalPages, pageRows, page, setPage } = usePagedList(
     results,
     PAGE_SIZE,
-    `${filterKey}:${fullSearch.rows ? 'all' : 'loaded'}`,
+    `${filterKey}:${fullSearch.rows ? 'all' : range.rows ? 'range' : 'loaded'}`,
   )
 
   if (!history && rows.length === 0) {
@@ -214,11 +250,26 @@ export function OrderList({ rows: serverRows, isOwner, truncated = false, histor
         <FullSearchPrompt noun="pesanan" loadedCount={rows.length} search={fullSearch} />
       )}
 
-      {showsHistory && !fullSearch.rows && <HistoryNotice history={history} />}
+      {showsHistory && !fullSearch.rows && (
+        <LoadNotice
+          load={history}
+          noun="pesanan lama"
+          cappedMessage={`Menampilkan ${PESANAN_LIST_LIMIT} pesanan lama terbaru.`}
+        />
+      )}
+      {range.active && !fullSearch.rows && (
+        <LoadNotice
+          load={range}
+          noun="pesanan pada tanggal ini"
+          cappedMessage={`Menampilkan ${PESANAN_LIST_LIMIT} pesanan terbaru pada rentang ini. Persempit tanggal untuk melihat yang lebih lama.`}
+        />
+      )}
 
       {results.length === 0 ? (
-        // Until the older orders are here, "nothing matches" would be a guess.
-        showsHistory && history.state !== 'ready' && !fullSearch.rows ? null : (
+        // Until the orders being loaded are here, "nothing matches" would be a guess.
+        ((showsHistory && history.state !== 'ready') ||
+          (range.active && range.state !== 'ready')) &&
+        !fullSearch.rows ? null : (
           <EmptyState
             message={
               history && status === 'diproses' && !query.trim() && !dateFrom && !dateTo
@@ -259,7 +310,7 @@ export function OrderList({ rows: serverRows, isOwner, truncated = false, histor
                     key={row.p.id}
                     row={row}
                     isOwner={isOwner}
-                    onDeleted={history?.remove}
+                    onDeleted={handleDeleted}
                   />
                 ))}
               </TableBody>
@@ -277,29 +328,32 @@ export function OrderList({ rows: serverRows, isOwner, truncated = false, histor
   )
 }
 
-/** What the background load of older orders is doing, for filters that show them. */
-function HistoryNotice({ history }: { history: OrderHistory }) {
-  if (history.state === 'loading') {
+interface LoadNoticeProps {
+  load: { state: 'loading' | 'ready' | 'error'; capped: boolean; retry: () => void }
+  /** What is being loaded, e.g. "pesanan lama". */
+  noun: string
+  cappedMessage: string
+}
+
+/** What a load that feeds the current filter is doing. */
+function LoadNotice({ load, noun, cappedMessage }: LoadNoticeProps) {
+  if (load.state === 'loading') {
     return (
       <p role="status" className="text-sm text-muted-foreground">
-        Memuat pesanan lama…
+        {`Memuat ${noun}…`}
       </p>
     )
   }
-  if (history.state === 'error') {
+  if (load.state === 'error') {
     return (
       <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-danger">
-        <span>Gagal memuat pesanan lama.</span>
-        <Button type="button" variant="outline" size="sm" onClick={history.retry}>
+        <span>{`Gagal memuat ${noun}.`}</span>
+        <Button type="button" variant="outline" size="sm" onClick={load.retry}>
           Coba lagi
         </Button>
       </div>
     )
   }
-  if (!history.capped) return null
-  return (
-    <p className="text-sm text-muted-foreground">
-      {`Menampilkan ${PESANAN_LIST_LIMIT} pesanan lama terbaru.`}
-    </p>
-  )
+  if (!load.capped) return null
+  return <p className="text-sm text-muted-foreground">{cappedMessage}</p>
 }

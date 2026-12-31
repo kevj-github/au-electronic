@@ -14,17 +14,9 @@ import { DashboardDateFilter } from '@/components/pesanan/DashboardDateFilter'
 import { formatRupiah } from '@/lib/utils'
 import { OrderList } from '@/components/pesanan/OrderList'
 // Server-render call site — see the note in components/pesanan/order-row.ts.
-import { toOrderRows, type PesananWithRelations } from '@/components/pesanan/order-row'
+import { toOrderRows } from '@/components/pesanan/order-row'
 import { UsulanKemiripanSection } from '@/components/dashboard/UsulanKemiripanSection'
-import { itemsEmbed, pembayaranEmbed } from '@/lib/pesanan-select'
-
-/**
- * Upper bound on how many unpaid orders the "Tagihan Belum Lunas" list hydrates.
- * Comfortably above the current count (~72) so nothing is hidden today, and far
- * below PostgREST's 1000-row cap so the query can never silently truncate. The
- * Belum Lunas tile always shows the true total, which is counted in SQL.
- */
-const PIUTANG_LIST_LIMIT = 200
+import { fetchUnpaidOrders } from '@/lib/unpaid-orders'
 
 export default async function DashboardPage({
   searchParams,
@@ -44,10 +36,6 @@ export default async function DashboardPage({
   const filterFrom = from ?? defaultFrom
   const filterTo = to ?? defaultTo
 
-  // This page is owner-only (redirect above), so the priced columns are read
-  // through the owner-gated views — see lib/pesanan-select.
-  const select = `id, kode_pesanan, status, created_at, nama_pelanggan, catatan, pelanggan(nama), ${itemsEmbed(true, 'subtotal, diambil_oleh_helper')}, ${pembayaranEmbed('jumlah')}`
-
   // The four stat tiles are aggregated in SQL rather than by fetching every
   // order and summing in JS. That fetch was unbounded, and PostgREST silently
   // caps a result set at 1000 rows — so past 1000 non-cancelled orders it would
@@ -56,15 +44,10 @@ export default async function DashboardPage({
   const fromTs = `${filterFrom}T00:00:00`
   const toTs = `${filterTo}T23:59:59`
 
-  const [{ data: summaryRows }, { data: unpaidRefs }, { data: usulanRows, error: usulanError }] =
+  const [{ data: summaryRows }, unpaidOrders, { data: usulanRows, error: usulanError }] =
     await Promise.all([
       supabase.rpc('dashboard_summary', { p_from: fromTs, p_to: toTs }),
-      supabase
-        .from('pesanan_unpaid_owner')
-        .select('id')
-        .order('created_at', { ascending: true })
-        .limit(PIUTANG_LIST_LIMIT)
-        .returns<{ id: string }[]>(),
+      fetchUnpaidOrders(supabase),
       supabase.rpc('daftar_usulan', { p_limit: 5 }),
     ])
 
@@ -76,22 +59,9 @@ export default async function DashboardPage({
   const totalPiutang = Number(summary?.total_piutang ?? 0)
   const unpaidCount = Number(summary?.unpaid_count ?? 0)
 
-  // Only the bounded slice of unpaid orders is hydrated with nested items, which
-  // OrderList needs for the "n/m diambil" checklist badge.
-  const unpaidIds = (unpaidRefs ?? []).map((r) => r.id)
-  const { data: piutangPesanan } = unpaidIds.length
-    ? await supabase
-        .from('pesanan')
-        .select(select)
-        .in('id', unpaidIds)
-        .order('created_at', { ascending: true })
-        .returns<PesananWithRelations[]>()
-    : { data: [] as PesananWithRelations[] }
-
   // Same server-side projection as /pesanan: the embedded items/pembayaran
   // collapse into row views here and never reach the browser.
-  const piutangRows = toOrderRows(piutangPesanan ?? [], true)
-  const piutangTruncated = unpaidCount > piutangRows.length
+  const piutangRows = unpaidOrders && toOrderRows(unpaidOrders, true)
 
   if (usulanError) console.error('daftar_usulan failed:', usulanError.message)
   const usulan = usulanRows ?? []
@@ -123,17 +93,14 @@ export default async function DashboardPage({
       {/* Piutang list */}
       <section className="space-y-3">
         <SectionTitle>Tagihan Belum Lunas (terlama dulu)</SectionTitle>
-        {piutangRows.length === 0 ? (
+        {!piutangRows ? (
+          <p role="alert" className="text-danger">
+            Gagal memuat tagihan. Muat ulang halaman untuk mencoba lagi.
+          </p>
+        ) : piutangRows.length === 0 ? (
           <EmptyState message="Semua pesanan sudah lunas." />
         ) : (
-          <>
-            {piutangTruncated && (
-              <p className="text-muted-foreground">
-                Menampilkan {piutangRows.length} tagihan terlama dari {unpaidCount}.
-              </p>
-            )}
-            <OrderList rows={piutangRows} isOwner />
-          </>
+          <OrderList rows={piutangRows} isOwner initialStatus="semua" />
         )}
       </section>
 

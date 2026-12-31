@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, render, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { endOfDay, parseISO, startOfDay } from 'date-fns'
 import type { OrderHistory } from '@/hooks/use-order-history'
 import type { StatusPesanan } from '@/lib/types'
 import { OrderList, type OrderRow } from './OrderList'
@@ -154,4 +155,99 @@ describe('OwnerOrderList', () => {
 it('loads no history for a plain OrderList, as on the dashboard', () => {
   render(<OrderList rows={ACTIVE} isOwner />)
   expect(useOrderHistory).not.toHaveBeenCalled()
+})
+
+describe('OwnerOrderList with a date range', () => {
+  const AUG = row('AUG', 'selesai', '2026-08-10T10:00:00Z')
+  const fetchMock = vi.fn()
+  const reply = (rows: OrderRow[], capped = false) =>
+    ({ ok: true, redirected: false, json: async () => ({ rows, capped }) }) as Response
+  const setDate = (label: string, value: string) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } })
+  const setAugust = () => {
+    setDate('Dari tanggal', '2026-08-01')
+    setDate('Sampai tanggal', '2026-08-31')
+  }
+
+  beforeEach(() => {
+    // The browser holds only newer orders, as in production.
+    history = { ...history, rows: [row('DEC', 'selesai', '2026-12-10T10:00:00Z')], capped: true }
+    fetchMock.mockReset().mockResolvedValue(reply([AUG]))
+    vi.stubGlobal('fetch', fetchMock)
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('finds an order too old to be among the loaded ones', async () => {
+    show()
+    await pick('selesai')
+    expect(fetchMock).not.toHaveBeenCalled()
+    setAugust()
+    expect(screen.queryByText(NO_MATCH)).not.toBeInTheDocument()
+    await waitFor(() => expect(codes()).toEqual(['AUG']))
+    // Both edits within the delay make one request, in whole local days.
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const params = new URL(fetchMock.mock.calls[0][0], 'http://x').searchParams
+    expect(Object.fromEntries(params)).toEqual({
+      status: 'selesai',
+      dari: startOfDay(parseISO('2026-08-01')).toISOString(),
+      sampai: endOfDay(parseISO('2026-08-31')).toISOString(),
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Reset tanggal' }))
+    expect(codes()).toEqual(['DEC'])
+  })
+
+  it('never shows a reply for a range that has since changed', async () => {
+    let finish: (r: Response) => void = () => {}
+    fetchMock.mockReturnValueOnce(new Promise((r) => { finish = r }))
+    show()
+    await pick('semua')
+    setAugust()
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+    const newer = row('AUG2', 'selesai', '2026-08-20T10:00:00Z')
+    fetchMock.mockResolvedValue(reply([newer]))
+    setDate('Dari tanggal', '2026-08-05')
+    await waitFor(() => expect(codes()).toEqual(['AUG2']))
+    await act(async () => finish(reply([AUG])))
+    expect(codes()).toEqual(['AUG2'])
+  })
+
+  it('offers a retry when the load fails', async () => {
+    fetchMock.mockRejectedValueOnce(new Error('network'))
+    show()
+    await pick('selesai')
+    setAugust()
+    await userEvent.click(await screen.findByRole('button', { name: 'Coba lagi' }))
+    await waitFor(() => expect(codes()).toEqual(['AUG']))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('says how to reach older orders when the range is cut off', async () => {
+    fetchMock.mockResolvedValue(reply([AUG], true))
+    show()
+    await pick('semua')
+    setAugust()
+    expect(await screen.findByText(/Persempit tanggal/)).toBeInTheDocument()
+  })
+
+  it('drops a deleted order at once and reloads when the page refreshes', async () => {
+    const { rerender } = show()
+    await pick('selesai')
+    setAugust()
+    await waitFor(() => expect(codes()).toEqual(['AUG']))
+    fetchMock.mockResolvedValue(reply([]))
+    await userEvent.click(screen.getByRole('button', { name: 'hapus AUG' }))
+    expect(codes()).toEqual([])
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+    fetchMock.mockResolvedValue(reply([AUG]))
+    rerender(<OwnerOrderList rows={[...ACTIVE]} truncated={false} totalCount={3} />)
+    await waitFor(() => expect(codes()).toEqual(['AUG']))
+  })
+
+  it('leaves the dashboard list filtering its own rows', async () => {
+    render(<OrderList rows={ACTIVE} isOwner />)
+    setAugust()
+    await new Promise((r) => setTimeout(r, 350))
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(codes()).toEqual(['D1'])
+  })
 })
